@@ -1,107 +1,223 @@
 const cloud = 'M0 30 Q0 10 20 12 Q28 -8 50 -2 Q68 -10 78 10 Q98 12 96 30 Z';
-const road = '<rect x="25" y="318" width="350" height="55" rx="8"/>';
-const face = (x, y) => `<circle class="k" cx="${x}" cy="${y}" r="7"/><path class="l" d="M${x - 14} ${y + 22} Q${x} ${y + 34} ${x + 14} ${y + 22}"/>`;
-const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/><circle class="l" cx="${x}" cy="${y}" r="${Math.round(r / 3)}"/>`;
+
+const part = (n, d) => `<path data-n="${n}" d="${d}"/>`;
+const disc = (n, x, y, r) => `<circle data-n="${n}" cx="${x}" cy="${y}" r="${r}"/>`;
+const line = (d) => `<path class="l" d="${d}"/>`;
+// White of the eye plus a googly pupil.
+const eye = (x, y, r) => `<circle class="w" cx="${x}" cy="${y}" r="${r}"/><circle class="k eye" cx="${x}" cy="${y}" r="${Math.round(r * 0.3)}"/>`;
+const dot = (x, y, r) => `<circle class="k" cx="${x}" cy="${y}" r="${r}"/>`;
+const wheel = (x, y, r) => `${disc(10, x, y, r)}<circle class="l" cx="${x}" cy="${y}" r="${Math.round(r / 3)}"/>`;
+const road = (y) => `${part(10, `M-20 ${y} H420 V420 H-20 Z`)}${line('M20 388 H70 M130 388 H180 M240 388 H290 M350 388 H400')}`;
+
+// Car with a duck riding on the roof.
+const car = [
+  road(344),
+  part(1, 'M28 310 V224 Q28 194 62 190 L86 186 Q100 112 176 112 Q242 112 264 172 Q374 170 374 248 V310 Z'),
+  part(5, 'M106 188 Q114 134 164 134 V188 Z'),
+  part(5, 'M184 134 Q228 136 242 188 H184 Z'),
+  part(3, 'M146 112 Q114 100 118 62 Q134 80 156 78 Q152 34 188 34 Q216 34 218 62 Q250 64 248 76 Q240 88 214 86 Q228 114 196 114 Z'),
+  eye(188, 60, 12),
+  line('M220 75 H244 M156 90 Q168 106 192 94'),
+  eye(304, 208, 17), eye(346, 208, 17),
+  line('M298 244 Q324 276 354 244 M312 259 Q312 280 326 279 Q340 277 336 259'),
+  wheel(100, 312, 38), wheel(254, 312, 38),
+].join('');
+
+// Truck with a big-eared elephant riding in the back, trunk curled up.
+const truck = [
+  road(344),
+  part(10, 'M96 92 C50 56 16 88 22 136 C26 188 62 214 112 180 Z M176 92 C222 56 256 88 250 136 C246 188 210 214 160 180 Z'),
+  part(10, 'M110 184 Q90 200 90 244 H182 Q182 200 162 184 C184 174 196 154 196 132 C196 98 170 76 136 76 C102 76 76 98 76 132 C76 154 88 174 110 184 Z'),
+  part(10, 'M116 146 C116 178 114 190 100 188 C90 186 90 174 94 164 Q82 154 68 164 C60 196 74 218 104 218 C144 218 156 186 156 146 Q136 134 116 146 Z'),
+  eye(114, 120, 14), eye(158, 120, 14),
+  line('M162 160 Q171 172 181 160'),
+  part(6, 'M258 305 V160 Q258 145 274 145 H324 Q344 145 353 165 L378 222 Q384 234 384 246 V305 Z'),
+  part(5, 'M274 164 H326 Q336 164 340 174 L362 220 H274 Z'),
+  line('M276 246 H300'),
+  disc(5, 357, 262, 20),
+  part(4, 'M20 236 H258 V305 H20 Z'),
+  wheel(84, 312, 38), wheel(316, 312, 38),
+].join('');
+
+// School bus with a giraffe sticking out of the roof and a face on its nose.
+const bus = [
+  road(344),
+  part(3, 'M78 150 V86 Q60 74 66 52 Q72 36 86 40 L82 22 Q92 8 102 22 L96 38 H112 L108 22 Q118 8 128 22 L122 40 Q168 36 168 66 Q166 94 128 90 V150 Z'),
+  eye(104, 60, 13),
+  dot(150, 57, 4),
+  line('M126 72 Q142 86 160 72 M92 96 l12 6 -6 12 -10 -6 Z M108 112 l10 4 -4 12 -10 -4 Z'),
+  part(2, 'M16 308 V152 Q16 126 44 126 H244 Q266 126 272 146 L290 202 H356 Q388 202 388 236 V308 Z'),
+  part(5, 'M34 150 H94 V204 H34 Z'),
+  part(5, 'M112 150 H172 V204 H112 Z'),
+  part(5, 'M190 148 H244 Q252 148 255 156 L271 204 H190 Z'),
+  eye(314, 232, 17), eye(358, 232, 17),
+  line('M312 257 Q336 275 362 257 M26 238 H262 M284 210 V300'),
+  wheel(78, 312, 38), wheel(326, 312, 38),
+].join('');
+
+// Steam train with a smiling boiler, puffing clouds of smoke.
+const train = [
+  line('M-20 348 H420 M-20 374 H420 M20 348 V374 M92 348 V374 M164 348 V374 M236 348 V374 M308 348 V374 M380 348 V374'),
+  part(10, 'M214 100 C192 102 186 76 204 70 C202 50 232 44 240 62 C260 54 272 82 254 90 C258 106 226 112 214 100 Z M284 76 C254 80 250 44 274 38 C272 10 318 2 330 26 C356 16 376 50 352 64 C362 90 314 100 302 80 C298 82 290 80 284 76 Z'),
+  part(10, 'M200 192 L190 130 Q188 120 200 120 H244 Q256 120 254 130 L244 192 Z'),
+  part(4, 'M36 108 H152 V286 H36 Z'),
+  part(3, 'M22 98 Q22 78 46 78 H142 Q166 78 166 98 V114 H22 Z'),
+  part(3, 'M56 138 Q56 130 66 130 H122 Q132 130 132 138 V204 H56 Z'),
+  part(7, 'M152 180 H310 V286 H152 Z'),
+  disc(3, 308, 226, 58),
+  eye(286, 208, 15), eye(330, 208, 15),
+  line('M278 240 Q308 276 338 240'),
+  wheel(78, 314, 32), wheel(176, 314, 32), wheel(304, 314, 32),
+].join('');
+
+// Pig pilot peeking out of the cockpit window.
+const airplane = [
+  `<path data-n="5" transform="translate(276 322) scale(1.15)" d="${cloud}"/>`,
+  part(2, 'M70 184 L38 98 Q34 80 56 80 Q68 80 80 94 L146 148 Z'),
+  part(4, 'M40 214 C40 170 96 134 190 134 H282 C350 134 384 170 384 214 C384 262 336 292 262 292 H172 C100 292 40 262 40 214 Z'),
+  disc(5, 130, 202, 23),
+  disc(5, 290, 204, 66),
+  part(8, 'M256 182 L253 156 Q270 150 278 163 Q290 158 302 163 Q310 150 327 156 L324 182 Q342 200 338 222 Q328 258 290 258 Q252 258 242 222 Q238 200 256 182 Z'),
+  eye(273, 193, 14), eye(307, 193, 14),
+  '<ellipse class="l" cx="290" cy="222" rx="23" ry="14"/>',
+  dot(282, 222, 4), dot(298, 222, 4),
+  line('M276 242 Q290 252 304 242'),
+  part(2, 'M146 232 Q196 214 242 232 Q256 244 242 258 L152 346 Q132 364 112 354 Q100 344 108 326 Z'),
+  line('M14 200 H24 M14 232 H26'),
+].join('');
+
+// Rocket flown by a cat, past the moon.
+const rocket = [
+  disc(5, 72, 90, 52),
+  '<circle class="l" cx="52" cy="74" r="13"/><circle class="l" cx="90" cy="104" r="17"/><circle class="l" cx="92" cy="62" r="7"/>',
+  part(2, 'M186 300 Q178 348 206 374 L212 354 L226 394 L240 354 L246 374 Q274 348 264 300 Z'),
+  part(4, 'M160 236 Q104 262 100 348 Q132 314 176 304 Z'),
+  part(4, 'M292 236 Q348 262 352 348 Q320 314 276 304 Z'),
+  part(7, 'M150 128 H302 Q318 220 286 306 H166 Q134 220 150 128 Z'),
+  part(4, 'M150 128 Q158 56 226 18 Q294 56 302 128 Z'),
+  disc(5, 226, 208, 68),
+  part(2, 'M184 200 L184 156 L212 172 Q226 168 240 172 L268 156 L268 200 Q278 232 256 252 Q242 264 226 264 Q210 264 196 252 Q174 232 184 200 Z'),
+  eye(207, 204, 16), eye(245, 204, 16),
+  dot(226, 228, 5),
+  line('M210 238 Q218 250 226 238 Q234 250 242 238'),
+  line('M350 50 v26 M337 63 h26 M46 236 v24 M34 248 h24'),
+].join('');
+
+// Smiling sailboat with a fish swimming below.
+const boat = [
+  line('M200 34 V232'),
+  part(2, 'M192 72 V208 H78 Q150 160 192 72 Z'),
+  part(7, 'M208 40 Q298 112 318 208 H208 Z'),
+  part(4, 'M46 222 H354 Q342 322 280 332 H120 Q58 322 46 222 Z'),
+  eye(166, 248, 18), eye(234, 248, 18),
+  line('M170 276 Q200 304 230 276'),
+  part(6, 'M-20 320 Q20 302 60 320 Q100 338 140 320 Q180 302 220 320 Q260 338 300 320 Q350 298 420 318 V420 H-20 Z'),
+  part(2, 'M278 368 Q312 338 346 360 L382 340 Q372 366 382 392 L346 376 Q312 398 278 368 Z'),
+  eye(304, 366, 12),
+  line('M40 366 q20 -14 40 0 M126 384 q20 -14 40 0'),
+].join('');
+
+// Tractor with a pig at the wheel, chugging through the mud.
+const tractor = [
+  part(9, 'M-20 352 Q50 336 120 354 Q190 372 260 352 Q340 334 420 350 V420 H-20 Z'),
+  part(8, 'M84 212 Q68 170 90 132 L78 78 Q106 78 120 104 Q136 96 152 104 Q166 78 194 78 L182 132 Q204 170 188 212 Z'),
+  eye(116, 134, 14), eye(156, 134, 14),
+  '<ellipse class="l" cx="136" cy="166" rx="25" ry="16"/>',
+  dot(127, 166, 4), dot(145, 166, 4),
+  line('M120 190 Q136 202 152 190'),
+  part(10, 'M224 150 V84 Q224 72 240 72 Q256 72 256 84 V150 Z'),
+  disc(10, 272, 50, 22),
+  disc(10, 334, 40, 28),
+  part(1, 'M40 306 V222 Q40 204 60 204 H198 V150 Q198 134 216 134 H354 Q380 134 380 160 V306 Z'),
+  eye(262, 180, 18), eye(320, 180, 18),
+  line('M256 218 Q291 258 326 218'),
+  wheel(112, 298, 66), wheel(320, 318, 40),
+].join('');
+
+// Frog pilot grinning out of the helicopter; only the pilot has a face.
+const helicopter = [
+  part(2, 'M30 40 Q30 24 64 28 L166 38 L268 28 Q302 24 302 40 Q302 58 268 54 L166 46 L64 54 Q30 58 30 40 Z'),
+  line('M166 44 V90'),
+  part(7, 'M240 150 L348 132 V172 L252 248 Z'),
+  part(2, 'M344 150 C324 132 326 104 344 104 C362 104 364 132 344 150 C370 142 393 157 384 173 C375 189 350 176 344 150 C338 176 313 189 304 173 C295 157 318 142 344 150 Z'),
+  dot(344, 150, 9),
+  line('M110 274 L98 322 M222 274 L236 322'),
+  part(7, 'M40 188 C40 118 96 86 166 86 C236 86 284 134 284 190 C284 252 236 288 164 288 C90 288 40 250 40 188 Z'),
+  part(5, 'M60 192 C60 132 104 106 166 106 C224 106 264 140 264 192 Q264 252 214 258 H112 Q60 252 60 192 Z'),
+  part(4, 'M102 258 Q90 208 118 184 Q106 128 138 126 Q166 126 164 164 Q170 162 176 164 Q174 126 202 126 Q234 128 222 184 Q250 208 238 258 Z'),
+  eye(137, 154, 16), eye(203, 154, 16),
+  dot(160, 190, 3), dot(180, 190, 3),
+  line('M124 210 Q170 250 216 210'),
+  part(2, 'M64 332 Q64 318 82 318 H276 Q294 318 296 302 Q316 300 314 322 Q310 346 280 346 H82 Q64 346 64 332 Z'),
+  `<path data-n="5" transform="translate(284 362)" d="${cloud}"/>`,
+].join('');
+
+// Speedy cat on a scooter, both paws of fun on the handlebar.
+const scooter = [
+  road(344),
+  part(2, 'M118 214 Q62 216 46 168 Q38 146 56 142 Q74 140 76 160 Q86 188 124 186 Z'),
+  part(1, 'M290 270 L250 124 Q258 112 272 118 L314 264 Z'),
+  part(2, 'M104 232 Q92 184 122 162 Q100 138 112 106 Q120 80 160 80 Q200 80 206 112 Q216 142 190 160 L260 134 Q290 126 292 146 Q290 162 268 166 L202 194 L200 232 Z'),
+  line('M238 122 L284 106'),
+  part(1, 'M106 104 Q108 50 160 48 Q212 50 214 106 Q160 88 106 104 Z'),
+  eye(143, 120, 13), eye(181, 120, 13),
+  dot(162, 141, 5),
+  line('M144 150 Q153 162 162 150 Q171 162 180 150 M98 134 L130 140 M226 132 L196 139'),
+  part(5, 'M44 306 C40 244 82 214 134 214 H192 Q214 216 212 248 Q214 282 244 282 H292 V308 H54 Z'),
+  part(5, 'M268 308 Q264 254 318 252 Q368 256 372 310 Q348 290 320 292 Q292 292 268 308 Z'),
+  line('M14 236 H30 M12 262 H26'),
+  wheel(104, 312, 38), wheel(320, 312, 38),
+].join('');
+
+// A cheeky submarine blowing bubbles past a startled fish.
+const submarine = [
+  disc(5, 338, 58, 36),
+  disc(5, 364, 124, 23),
+  line('M318 50 Q322 36 336 34 M352 120 Q354 110 364 109'),
+  part(10, 'M200 92 V40 Q200 20 222 20 H272 V56 H236 V92 Z'),
+  line('M258 24 V52'),
+  part(1, 'M166 126 Q168 82 194 82 H244 Q270 82 272 126 Z'),
+  part(1, 'M66 210 Q18 140 18 180 Q20 204 46 210 Q20 216 18 240 Q18 280 66 210 Z'),
+  part(3, 'M56 210 C56 144 128 114 214 114 C304 114 372 154 372 212 C372 270 304 302 214 302 C128 302 56 276 56 210 Z'),
+  disc(5, 126, 208, 37),
+  '<circle class="l" cx="126" cy="208" r="23"/>',
+  eye(236, 184, 25), eye(308, 184, 25),
+  line('M230 230 Q272 286 322 228 Z M262 252 Q264 282 284 278 Q300 272 294 248'),
+  part(1, 'M42 348 Q78 308 126 334 L156 314 Q148 346 156 378 L126 358 Q78 386 42 348 Z'),
+  eye(78, 340, 13),
+  '<circle class="l" cx="56" cy="357" r="6"/>',
+].join('');
+
+// A big bear floating along while a pointy-beaked bird gets much too close.
+const balloon = [
+  `<path data-n="5" transform="translate(12 244)" d="${cloud}"/>`,
+  part(7, 'M200 10 C282 10 318 50 318 90 C318 134 262 158 234 182 H166 C138 158 82 134 82 90 C82 50 118 10 200 10 Z'),
+  part(4, 'M200 10 C254 10 276 50 276 90 C276 134 234 158 218 182 H182 C166 158 124 134 124 90 C124 50 146 10 200 10 Z'),
+  part(7, 'M200 10 C222 10 236 50 236 90 C236 134 214 158 208 182 H192 C186 158 164 134 164 90 C164 50 178 10 200 10 Z'),
+  line('M170 182 L112 300 M230 182 L288 300'),
+  part(9, 'M148 312 Q122 280 146 244 Q120 200 156 194 Q178 192 184 212 Q200 204 216 212 Q222 192 244 194 Q280 200 254 244 Q278 280 252 312 Z'),
+  eye(178, 236, 16), eye(222, 236, 16),
+  '<ellipse class="l" cx="200" cy="274" rx="28" ry="19"/>',
+  dot(200, 265, 8),
+  line('M186 278 Q200 292 214 278'),
+  part(4, 'M94 296 H306 L288 380 Q286 390 274 390 H126 Q114 390 112 380 Z'),
+  line('M104 342 H296 M154 302 L158 384 M246 302 L242 384'),
+  part(5, 'M318 200 L292 190 L320 178 Q328 162 350 164 Q372 168 374 188 L390 178 Q394 216 360 222 Q322 226 318 200 Z'),
+  eye(344, 188, 12),
+  line('M294 190 H318 M336 208 Q348 218 362 206'),
+].join('');
 
 export default [
-  { title: 'Car', art: `
-<path transform="translate(250 40) scale(1.2)" d="${cloud}"/>
-${road}
-<path d="M40 300 L40 220 Q40 190 72 190 L105 190 Q118 115 180 115 L238 115 Q290 115 305 190 L330 190 Q362 190 362 222 L362 300 Z"/>
-<path d="M126 185 Q136 135 178 135 L200 135 L200 185 Z"/>
-<path d="M218 135 L238 135 Q276 135 286 185 L218 185 Z"/>
-${face(332, 225)}
-${wheel(118, 300, 42)}${wheel(288, 300, 42)}` },
-
-  { title: 'Truck', art: `
-<path transform="translate(40 30) scale(1.1)" d="${cloud}"/>
-${road}
-<rect x="32" y="125" width="205" height="175" rx="12"/>
-<path d="M245 300 L245 172 Q245 158 260 158 L310 158 Q325 158 335 175 L362 228 Q368 240 368 252 L368 300 Z"/>
-<path d="M262 178 L308 178 L336 232 L262 232 Z"/>
-${face(338, 258)}
-${wheel(100, 302, 40)}${wheel(298, 302, 40)}` },
-
-  { title: 'Bus', art: `
-<path transform="translate(140 25) scale(1.2)" d="${cloud}"/>
-${road}
-<rect x="32" y="105" width="336" height="190" rx="28"/>
-<rect x="55" y="130" width="70" height="65" rx="10"/>
-<rect x="140" y="130" width="70" height="65" rx="10"/>
-<rect x="225" y="130" width="70" height="65" rx="10"/>
-<rect x="308" y="130" width="45" height="90" rx="10"/>
-${face(318, 248)}
-${wheel(105, 298, 38)}${wheel(280, 298, 38)}` },
-
-  { title: 'Train', art: `
-<path transform="translate(255 30) scale(1.15)" d="${cloud}"/>
-<rect x="25" y="318" width="350" height="45" rx="8"/>
-<path d="M270 185 L258 105 L322 105 L310 185 Z"/>
-<rect x="150" y="170" width="215" height="135" rx="22"/>
-<rect x="40" y="110" width="135" height="195" rx="14"/>
-<rect x="65" y="135" width="85" height="70" rx="10"/>
-${face(330, 225)}
-${wheel(100, 305, 34)}${wheel(205, 305, 34)}${wheel(305, 305, 34)}` },
-
-  { title: 'Airplane', art: `
-<path transform="translate(240 30) scale(1.2)" d="${cloud}"/>
-<path d="M128 168C105 158 92 132 82 110Q74 94 60 98Q46 102 46 118L42 178Q42 200 70 216C110 250 150 266 205 266L295 266C352 266 378 244 378 215C378 186 352 164 295 164L170 164Q145 164 128 168Z"/>
-<path d="M262 236C246 272 212 306 178 330Q156 344 144 330Q136 316 150 296L180 240Q220 222 262 236Z"/>
-<path d="M40 196Q75 186 112 200Q118 214 104 220Q70 226 44 214Q34 204 40 196Z"/>
-<circle cx="165" cy="198" r="21"/><circle cx="220" cy="198" r="21"/><circle cx="275" cy="198" r="21"/>
-${face(338, 205)}` },
-
-  { title: 'Rocket', art: `
-<circle cx="80" cy="80" r="45"/>
-<path d="M155 310 Q165 360 200 378 Q235 360 245 310 Z"/>
-<path d="M150 215 L92 290 L95 335 L155 310 Z"/>
-<path d="M250 215 L308 290 L305 335 L245 310 Z"/>
-<path d="M140 140 L260 140 L260 298 Q260 315 243 315 L157 315 Q140 315 140 298 Z"/>
-<path d="M140 145 Q140 75 200 28 Q260 75 260 145 Z"/>
-<circle cx="200" cy="215" r="42"/>
-<circle class="k" cx="185" cy="207" r="6"/><circle class="k" cx="215" cy="207" r="6"/>
-<path class="l" d="M186 228 Q200 240 214 228"/>` },
-
-  { title: 'Boat', art: `
-<circle cx="75" cy="75" r="40"/>
-<path d="M210 55 L210 232 L335 232 Z"/>
-<path d="M190 90 L190 232 L85 232 Z"/>
-<path class="l" d="M200 45 L200 245"/>
-<path d="M45 245 L355 245 Q345 325 290 325 L110 325 Q55 325 45 245 Z"/>
-<circle class="k" cx="175" cy="263" r="7"/><circle class="k" cx="225" cy="263" r="7"/>
-<path class="l" d="M182 278 Q200 290 218 278"/>
-<path d="M25 305 Q62 285 100 305 Q137 325 175 305 Q212 285 250 305 Q287 325 325 305 Q350 292 375 300 L375 372 L25 372 Z"/>` },
-
-  { title: 'Tractor', art: `
-<path transform="translate(240 35) scale(1.2)" d="${cloud}"/>
-${road}
-<rect x="180" y="195" width="175" height="100" rx="16"/>
-<path d="M65 290 L65 105 Q65 90 80 90 L200 90 Q215 90 215 105 L215 290 Z"/>
-<rect x="88" y="112" width="104" height="80" rx="10"/>
-${face(322, 225)}
-${wheel(122, 280, 72)}${wheel(305, 305, 45)}` },
-
-  { title: 'Helicopter', art: `
-<path transform="translate(285 100)" d="${cloud}"/>
-<rect x="30" y="62" width="300" height="20" rx="10"/>
-<path class="l" d="M180 82V112M135 285L128 320M210 285L217 320"/>
-<rect x="70" y="316" width="210" height="18" rx="9"/>
-<path d="M230 168C280 172 320 176 350 178L350 204C310 208 270 216 230 234Z"/>
-<circle cx="350" cy="191" r="30"/><path class="l" d="M350 168V214M327 191H373"/>
-<path d="M75 200C75 140 120 108 178 108C236 108 268 150 268 200C268 255 228 290 172 290C112 290 75 255 75 200Z"/>
-<circle cx="212" cy="178" r="32"/>
-<circle class="k" cx="112" cy="190" r="8"/><circle class="k" cx="148" cy="190" r="8"/>
-<path class="l" d="M112 222Q130 238 148 222"/>` },
-
-  { title: 'Scooter', art: `<path transform="translate(255 30) scale(1.1)" d="${cloud}"/>
-<path d="M-20 320H420V420H-20Z"/>
-<path d="M205 240C195 190 220 170 255 170H322C350 170 360 200 345 240Z"/>
-<path d="M100 292C100 283 106 278 115 278H182C186 225 222 198 278 198C338 198 368 238 365 282C364 300 352 307 335 307H112C104 307 100 300 100 292Z"/>
-<path class="l" d="M128 140L150 92M185 84L218 62"/><circle class="k" cx="220" cy="61" r="10"/>
-<rect x="130" y="76" width="70" height="22" rx="11" transform="rotate(-12 165 87)"/>
-<path d="M66 300C46 245 52 172 96 142Q125 124 158 140Q178 152 172 182C164 225 164 265 180 300Z"/>
-<circle cx="118" cy="112" r="28"/>
-<circle class="k" cx="100" cy="196" r="10"/><circle class="k" cx="140" cy="196" r="10"/><path class="l" d="M100 226Q120 244 140 226"/>
-<circle cx="290" cy="305" r="42"/><circle class="l" cx="290" cy="305" r="14"/>
-<circle cx="115" cy="305" r="42"/><circle class="l" cx="115" cy="305" r="14"/>` },
+  { title: 'Car', rev: 2, art: car },
+  { title: 'Truck', rev: 2, art: truck },
+  { title: 'Bus', rev: 2, art: bus },
+  { title: 'Train', rev: 2, art: train },
+  { title: 'Airplane', rev: 2, art: airplane },
+  { title: 'Rocket', rev: 2, art: rocket },
+  { title: 'Boat', rev: 2, art: boat },
+  { title: 'Tractor', rev: 2, art: tractor },
+  { title: 'Helicopter', rev: 2, art: helicopter },
+  { title: 'Scooter', rev: 2, art: scooter },
+  { title: 'Smiley Submarine', rev: 2, art: submarine },
+  { title: 'Hot Air Balloon', rev: 2, art: balloon },
 ];

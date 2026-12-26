@@ -197,7 +197,7 @@ dialog::backdrop { background: rgba(40, 30, 20, .45); }
 .choice svg { width: 36px; height: 36px; }
 .choice small { color: var(--muted); font-weight: 600; font-size: 12px; }
 .gate-q { margin: 0; font-size: 26px; font-weight: 900; text-align: center; }
-#gateA { font: 800 24px var(--round); padding: 10px; border: 2px solid #d6cbb8; border-radius: 12px; text-align: center; }
+#gateA { font: 800 24px var(--round); padding: 10px; border: 2px solid #d6cbb8; border-radius: 12px; text-align: center; min-width: 0; }
 .gate-err { margin: 0; color: var(--danger); font-weight: 700; text-align: center; }
 .switch { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; font-weight: 800; }
 .switch input { width: 22px; height: 22px; accent-color: var(--ink); }
@@ -252,6 +252,7 @@ dialog::backdrop { background: rgba(40, 30, 20, .45); }
   .page .art { width: 100%; outline: none; }
   .page h2 { margin-top: .25in; font-size: 34pt; }
   .page .num, .page .hint { display: none; }
-  body.print-blank svg.art [style]:not(.k) { fill: #fff !important; }
-  body.print-blank svg.art .stks { display: none; }
+  body.print-blank svg.art [style]:not(.k, .eye) { fill: #fff !important; }
+  body.print-blank svg.art .stks, body.print-blank svg.art .strk { display: none; }
+  .toast { display: none; }
 }

@@ -1,10 +1,14 @@
-// Sparkle burst + "You did it!" when the last shape on a page gets coloured.
+// Sparkle burst + a cheer when the last shape on a page gets coloured.
 const SPARK_COLOURS = ['#ef4444', '#fb923c', '#facc15', '#a3e635', '#22c55e', '#2dd4bf', '#7dd3fc', '#3b82f6', '#a78bfa', '#f9a8d4'];
 
-export function celebrate(stage, reducedMotion) {
+export function celebrate(stage, reducedMotion, message) {
   const layer = document.createElement('div');
   layer.className = 'cheer';
-  layer.innerHTML = '<div class="cheer-msg" role="status">You did it!</div>';
+  const msg = document.createElement('div');
+  msg.className = 'cheer-msg';
+  msg.setAttribute('role', 'status');
+  msg.textContent = message;
+  layer.append(msg);
   if (!reducedMotion) {
     for (let n = 0; n < 60; n++) {
       const s = document.createElement('span');

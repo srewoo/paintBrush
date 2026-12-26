@@ -4,27 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>paintBrush · Color your own picture</title>
+<meta name="theme-color" content="#efe7da">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/48.png">
+<link rel="apple-touch-icon" href="icons/180.png">
 <link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="tools.css">
 <link rel="stylesheet" href="studio.css">
 </head>
 <body>
 <svg id="defs" class="defs" aria-hidden="true"></svg>
 <div class="app">
 <header class="bar">
-  <a class="pill" href="book.html">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg><span class="lbl">Home</span>
+  <a id="home" class="pill" href="book.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg><span class="lbl" data-i18n="home">Home</span>
   </a>
-  <h1>Color your own picture</h1>
+  <h1 data-i18n="studio.title">Color your own picture</h1>
   <div class="tools">
     <label class="pill primary upload-btn">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span class="lbl">Upload a drawing</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span class="lbl" data-i18n="studio.upload">Upload a drawing</span>
       <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
     </label>
     <button id="save" class="pill" type="button" disabled>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="lbl">Save picture</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="lbl" data-i18n="tool.save">Save picture</span>
     </button>
     <button id="print" class="pill" type="button" disabled>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span class="lbl">Print</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span class="lbl" data-i18n="tool.print">Print</span>
     </button>
   </div>
 </header>
@@ -34,35 +39,37 @@
     <div id="drop" class="drop">
       <div id="empty" class="empty">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l4-4 3 3 5-5 4 4M4 4h16v16H4zM9 8.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/></svg>
-        <h2>Turn any drawing into a coloring page</h2>
-        <p>Choose a black-and-white line drawing (PNG or JPG), or drop it here. Tap any space between the lines to fill it.</p>
-        <label class="pill primary">Choose a picture<input id="file2" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden></label>
-        <p class="small">Pictures stay on this computer. Nothing is uploaded to the internet.</p>
+        <h2 data-i18n="studio.emptyTitle">Turn any drawing into a coloring page</h2>
+        <p data-i18n="studio.emptyBody">Choose a black-and-white line drawing (PNG or JPG), or drop it here.</p>
+        <label class="pill primary"><span data-i18n="studio.choose">Choose a picture</span><input id="file2" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden></label>
+        <p class="small" data-i18n="studio.local">Pictures stay on this device. Nothing is uploaded to the internet.</p>
       </div>
       <div id="sheet" class="sheet-wrap" hidden>
         <canvas id="colour" class="layer"></canvas>
+        <canvas id="strokes" class="layer strokes"></canvas>
         <canvas id="lines" class="layer lines"></canvas>
       </div>
     </div>
     <p id="status" class="status" role="status"></p>
     <section class="mine" aria-labelledby="mineTitle">
-      <h2 id="mineTitle">My pictures</h2>
+      <h2 id="mineTitle" data-i18n="studio.mine">My pictures</h2>
       <div id="mine" class="mine-list"></div>
     </section>
   </div>
-  <aside class="crayons" aria-label="Crayons">
+  <aside class="crayons" data-i18n-aria="crayons">
     <div class="crayons-head">
-      <h2>Crayons</h2>
+      <h2 data-i18n="crayons">Crayons</h2>
       <span id="current" class="current" aria-live="polite"></span>
     </div>
-    <div id="sets" class="sets" role="tablist" aria-label="Crayon sets"></div>
+    <div id="modes" class="modes"></div>
+    <div id="sets" class="sets" role="tablist" data-i18n-aria="crayons"></div>
     <div id="palette" class="palette" role="tabpanel"></div>
     <div class="panel-actions">
       <button id="undo" class="pill" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg><span class="lbl">Undo</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg><span class="lbl" data-i18n="undo">Undo</span>
       </button>
       <button id="clear" class="pill danger" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="lbl">Erase colors</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="lbl" data-i18n="studio.eraseColors">Erase colors</span>
       </button>
     </div>
   </aside>

@@ -16,7 +16,8 @@ a.pill { text-decoration: none; }
 .empty .small { font-size: 13px; }
 .sheet-wrap { position: relative; width: 100%; max-height: min(70vh, 640px); display: grid; place-items: center; }
 .layer { grid-area: 1 / 1; max-width: 100%; max-height: min(66vh, 610px); width: auto; height: auto; }
-.lines { pointer-events: none; }
+.lines, .strokes { pointer-events: none; }
+.sheet-wrap.brushing #colour { cursor: crosshair; touch-action: none; }
 #colour { cursor: pointer; touch-action: manipulation; }
 .status { min-height: 1.3em; margin: 0; color: var(--muted); font-weight: 700; }
 .status.warn { color: var(--danger); }

@@ -12,7 +12,9 @@ export async function savePng(svg, title) {
     for (const p of PROPS) el.setAttribute(p, cs.getPropertyValue(p));
   });
   copy.querySelectorAll('.nums').forEach((n) => n.remove()); // number labels are a guide, not part of the art
+  const strokes = copy.querySelector('.strk');
   copy.querySelectorAll('[style], [class]').forEach((el) => { el.removeAttribute('style'); el.removeAttribute('class'); });
+  strokes?.setAttribute('style', 'mix-blend-mode:multiply'); // as on screen: outlines show through strokes
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   copy.setAttribute('width', SIZE);
   copy.setAttribute('height', SIZE);

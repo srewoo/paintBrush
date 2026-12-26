@@ -25,3 +25,19 @@ assert.ok(dilate(mask, w, h).reduce((a, b) => a + b, 0) > 16, 'dilate thickens l
 assert.equal(lineMask(new Uint8ClampedArray([0, 0, 0, 0]), 1, 1)[0], 0);
 assert.equal(inkRatio(mask), 16 / 49);
 console.log('fill: all checks passed');
+
+// createRegions: the same area is found once and shared by every tap inside it.
+{
+  const { createRegions } = await import('../js/fill.js');
+  const regions = createRegions(mask, w, h);
+  const inside = regions.at(3, 3);
+  assert.equal(inside.pixels.length, 9, 'inside area is the 3×3 interior');
+  assert.equal(regions.at(2, 2).id, inside.id, 'a second tap in the same area reuses it');
+  assert.equal(regions.at(2, 2).pixels, inside.pixels, 'and shares the same pixel list (no copy per tap)');
+  const outside = regions.at(0, 0);
+  assert.notEqual(outside.id, inside.id);
+  assert.equal(outside.pixels.length, 49 - 16 - 9);
+  assert.equal(regions.explored, 2, 'only two areas exist however many taps');
+  assert.equal(createRegions(new Uint8Array(4).fill(1), 2, 2).at(0, 0), null, 'all-ink image has no area');
+  console.log('regions: all checks passed');
+}

@@ -1,27 +1,26 @@
-// Which shapes can a child actually tap? Some drawings fully cover a shape with others, which would
+// Which parts can a child actually tap? Some drawings fully cover a shape with others, which would
 // make a page impossible to finish. We sample points inside each shape and hit-test them on screen.
-const SHAPES = ':is(path, circle, ellipse, rect, polygon, polyline, text):not(.l, .k, .bg)';
+import { shapeIndex } from './shapes.js';
+
 const GRID = 9;
 
-// Returns [{ k: index in svg.querySelectorAll('*'), x, y: a visible point inside it, in svg units }].
+// Returns [{ el, key, n, x, y }]: every reachable colourable part with a visible point inside it
+// (svg units), its storage key and its designed colour number. The background is not a target.
 export function findTargets(svg) {
-  const all = [...svg.querySelectorAll('*')];
   const view = { w: innerWidth, h: innerHeight };
   const out = [];
-  all.forEach((el, k) => {
-    if (!el.matches(SHAPES) || el.closest('.nums, .stks')) return;
-    const hit = visiblePoint(svg, el, view);
-    if (hit) out.push({ k, ...hit });
-  });
+  for (const part of shapeIndex(svg)) {
+    if (part.key === 'bg') continue;
+    const hit = visiblePoint(svg, part.el, view);
+    if (hit) out.push({ ...part, ...hit });
+  }
   return out;
 }
 
 function visiblePoint(svg, el, view) {
-  if (el instanceof SVGTextElement) {
-    const b = el.getBBox();
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-  }
   const b = el.getBBox();
+  const middle = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  if (el instanceof SVGTextElement) return middle;
   const toScreen = el.getScreenCTM();
   const toSvg = svg.getScreenCTM()?.inverse();
   if (!toScreen || !toSvg) return null;
@@ -39,7 +38,7 @@ function visiblePoint(svg, el, view) {
     }
   }
   // Scrolled out of view (small screens): can't prove it's hidden, so count it.
-  if (!hits.length) return offscreen ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
+  if (!hits.length) return offscreen ? middle : null;
   // The visible sample nearest the middle of all visible samples: a good spot for a number label.
   const mx = hits.reduce((a, p) => a + p.x, 0) / hits.length;
   const my = hits.reduce((a, p) => a + p.y, 0) / hits.length;
