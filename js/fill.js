@@ -68,3 +68,43 @@ function nearestPaper(mask, w, h, x, y, snap) {
 
 // Share of the image that is line pixels: a photo or a dark picture comes out far higher than line art.
 export const inkRatio = (mask) => mask.reduce((n, v) => n + v, 0) / mask.length;
+
+// All the tap-to-fill areas of one picture, found on demand and remembered by area (not by tap), so
+// memory stays bounded by the picture size however many times a child taps. at(x, y) returns
+// { id, pixels } for the paper area under the tap, or null when the tap is on a line with no paper nearby.
+export function createRegions(mask, w, h, snap = 4) {
+  const labels = new Int32Array(w * h); // 0 = not explored yet, otherwise the area id
+  const stack = new Int32Array(w * h);
+  const areas = new Map(); // id -> Int32Array of pixel indices
+
+  function explore(start, id) {
+    let top = 0;
+    let count = 0;
+    stack[top++] = start;
+    labels[start] = id;
+    // The stack doubles as the output: every pixel is pushed exactly once, in visiting order.
+    while (count < top) {
+      const i = stack[count++];
+      const px = i % w;
+      if (px > 0 && !labels[i - 1] && !mask[i - 1]) { labels[i - 1] = id; stack[top++] = i - 1; }
+      if (px < w - 1 && !labels[i + 1] && !mask[i + 1]) { labels[i + 1] = id; stack[top++] = i + 1; }
+      if (i >= w && !labels[i - w] && !mask[i - w]) { labels[i - w] = id; stack[top++] = i - w; }
+      if (i + w < w * h && !labels[i + w] && !mask[i + w]) { labels[i + w] = id; stack[top++] = i + w; }
+    }
+    return stack.slice(0, top);
+  }
+
+  return {
+    at(x, y) {
+      const start = nearestPaper(mask, w, h, Math.round(x), Math.round(y), snap);
+      if (start < 0) return null;
+      let id = labels[start];
+      if (!id) {
+        id = areas.size + 1;
+        areas.set(id, explore(start, id));
+      }
+      return { id, pixels: areas.get(id) };
+    },
+    get explored() { return areas.size; },
+  };
+}

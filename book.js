@@ -1,142 +1,168 @@
 import { GROUPS } from './js/data.js';
-import { drawGradients } from './js/colors.js';
+import { drawGradients, NUMBERED, SURPRISE } from './js/colors.js';
+import { backend } from './js/store.js';
+import { loadState, pageKey } from './js/state.js';
+import { applyOp, undoLast } from './js/history.js';
+import { setLang, pickLang, applyI18n, t, tp } from './js/i18n.js';
 import { findTargets } from './js/reach.js';
-import { drawOverlays, numberFor, STICKER_SIZE } from './js/overlay.js';
+import { shapeIndex, numberOf } from './js/shapes.js';
+import { drawOverlays, STICKER_SIZE } from './js/overlay.js';
+import { renderPage, paintFills, svgOf } from './js/pageview.js';
 import { createPalette } from './js/palette.js';
+import { createModes } from './js/modes.js';
 import { createZoom } from './js/zoom.js';
+import { createBrush } from './js/brush.js';
+import { MAX_STROKES } from './js/strokes.js';
 import { celebrate } from './js/cheer.js';
-import { openGrid } from './js/gallery.js';
+import { pop, wobble, dance, googlyEyes } from './js/fun.js';
+import { initShelf } from './js/shelf.js';
 import { parentGate } from './js/gate.js';
+import { initSettings } from './js/settings.js';
 import { savePng } from './js/save.js';
 import { sfx, setMuted, isMuted } from './js/sound.js';
 import { labelShapes, bindShapeKeys } from './js/shapekeys.js';
-import { confirmTwice, setupPrint, askConfirm, flipSheet } from './js/controls.js';
-import { ageCard } from './js/home.js';
-import { bleedGround } from './js/bleed.js';
+import { confirmTwice, setupPrint, flipSheet } from './js/controls.js';
+import { toast } from './js/toast.js';
+import { registerOffline } from './js/pwa.js';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FLIP_MS = REDUCED ? 0 : 700;
-const UNDO_LIMIT = 25;
 const $ = (id) => document.getElementById(id);
 const page = $('page');
 
-const saved = await chrome.storage.local.get(['fills', 'stickers', 'finished', 'undo', 'indexes', 'muted', 'locked', 'numberMode']);
-const fills = saved.fills ?? {}; // { "<age>/<title>": { [shape index]: colour } }
-const stickers = saved.stickers ?? {}; // { "<age>/<title>": [{ e, x, y }] }
-const finished = saved.finished ?? {}; // { "<age>/<title>": true }
-const undo = saved.undo ?? {}; // { "<age>/<title>": [{ f, s }] } snapshots, survives reloads
-const indexes = saved.indexes ?? {}; // last page per age group
-let locked = saved.locked ?? false;
-let numberMode = saved.numberMode ?? false;
-setMuted(saved.muted ?? false);
+const state = await loadState(backend());
+const { settings } = state;
+await setLang(pickLang(settings.lang, navigator.languages));
+applyI18n();
+setMuted(settings.muted);
+state.onError(() => toast(t('save.fail'), { warn: true }));
+addEventListener('pagehide', () => state.flush());
+document.addEventListener('visibilitychange', () => { if (document.hidden) state.flush(); });
 
 let group = GROUPS[1];
 let index = 0;
-let targets = []; // tappable shapes on the open page, from findTargets()
+let targets = []; // reachable parts on the open page, from findTargets()
+let parts = new Map(); // element -> { key, n } for every colourable element on the open page
 let busy = false;
 
-const key = (i = index, g = group) => `${g.id}/${g.pages[i].title}`;
-const persist = () => chrome.storage.local.set({ fills, stickers, finished, undo, indexes, locked, numberMode, muted: isMuted() });
-const svgOf = (el) => el.querySelector('svg.art');
-const ageLabel = (g) => `Ages ${g.id.replace('-', '–')}`;
+const key = (i = index, g = group) => pageKey(g, g.pages[i]);
+const ageLabel = (g) => t('age', { a: g.id.replace('-', '–') });
+const titleOf = (p) => (p.cover ? t('cover') : tp(p.title));
+const gate = () => parentGate(settings.pin);
+const guarded = (action) => async () => { if (!settings.locked || await gate()) action(); };
+
+// A page's saved record. A drawing whose `rev` changed since it was coloured starts with clean colours.
+function record(i = index, g = group, create = true) {
+  const k = key(i, g);
+  const rec = create ? state.page(k) : state.peek(k);
+  const rev = g.pages[i].rev ?? 0;
+  if ((rec.rev ?? 0) !== rev && !Object.isFrozen(rec)) {
+    Object.assign(rec, { f: {}, u: [], rev });
+    delete state.finished[k];
+    state.touchPage(k);
+  }
+  return rec;
+}
 
 drawGradients($('defs'));
-const palette = createPalette({ tabs: $('sets'), grid: $('palette'), chip: $('current'), onPick: () => {} });
+const palette = createPalette({ tabs: $('sets'), grid: $('palette'), chip: $('current') });
+const modes = createModes($('modes'), {
+  size: settings.brush,
+  onChange: ({ size }) => { settings.brush = size; state.touch('settings'); page.classList.toggle('brushing', drawing()); },
+});
+const drawing = () => modes.mode === 'brush' && palette.tool.kind === 'color';
 const zoom = createZoom(page, (z) => {
   $('zoomOut').disabled = z === 1;
   $('zoomLevel').textContent = `${Math.round(z * 100)}%`;
-});
+}, { canPan: () => !drawing() });
+googlyEyes(page);
 
-// Draw a page (art + saved colours + stickers) into any container: the book, the flip sheet, thumbnails.
 function render(el, i, g = group) {
   const p = g.pages[i];
-  el.innerHTML = `<svg class="art age-${g.id}" viewBox="0 0 400 400" role="img" aria-label="${p.title}">
-    <rect class="bg" width="400" height="400"/>${p.art}</svg>
-    <h2>${i ? p.title : `<span class="hint">${p.title}</span>`}</h2><span class="num">${i || ''}</span>`;
-  bleedGround(svgOf(el), p.art);
-  paintFills(svgOf(el), key(i, g));
-  drawOverlays(svgOf(el), { age: g.id, stickers: stickers[key(i, g)] });
+  return renderPage(el, {
+    age: g.id, art: p.art, title: titleOf(p), hint: p.cover ? t('cover.hint') : null, number: i || '', rec: record(i, g, false),
+  });
 }
 
-function paintFills(svg, k) {
-  const map = fills[k] ?? {};
-  svg.querySelectorAll('*').forEach((el, n) => { el.style.fill = map[n] ?? ''; });
-}
+const complete = (rec = record()) => targets.length > 0 && targets.every((part) => rec.f[part.key]);
 
+// Repaint the open page from its record. Returns true when every part is coloured.
 function refresh() {
   const svg = svgOf(page);
-  paintFills(svg, key());
+  const rec = record();
+  const k = key();
+  paintFills(svg, rec.f);
   drawOverlays(svg, {
-    age: group.id, pageKey: key(), stickers: stickers[key()],
-    targets: numberMode ? targets : null, filled: fills[key()] ?? {},
+    age: group.id, strokes: rec.k, stickers: rec.s,
+    labels: settings.numberMode ? targets.filter((part) => !rec.f[part.key]).map((part) => ({ x: part.x, y: part.y, text: numberOf(k, part) })) : null,
   });
-  progress();
+  const done = targets.filter((part) => rec.f[part.key]).length;
+  const all = complete(rec);
+  $('progressText').textContent = all ? t('progress.done') : t('progress.parts', { d: done, n: targets.length });
+  $('progressFill').style.width = `${targets.length ? (100 * done) / targets.length : 0}%`;
+  $('findMissed').hidden = !done || all;
+  if (Boolean(state.finished[k]) !== all) {
+    if (all) state.finished[k] = true; else delete state.finished[k];
+    state.touch('finished');
+  }
+  return all;
 }
 
 function show(i) {
   index = i;
   $('stage').querySelectorAll('.cheer').forEach((c) => c.remove()); // a cheer belongs to the page that earned it
-  render(page, i);
+  const svg = render(page, i);
+  record(); // make sure the open page has a real record
   zoom.reset();
-  targets = findTargets(svgOf(page));
-  labelShapes(svgOf(page), targets, (t, n) => (numberMode ? `Part ${n + 1}, color ${numberFor(key(), t.k)}` : `Part ${n + 1}`));
+  parts = new Map(shapeIndex(svg).map((part) => [part.el, part]));
+  targets = findTargets(svg);
+  labelShapes(targets, (part, n) => (settings.numberMode ? t('partNum', { n: n + 1, c: numberOf(key(), part) }) : t('part', { n: n + 1 })));
   refresh();
-  $('count').textContent = `${ageLabel(group)} · ${i ? `Page ${i} of ${group.pages.length - 1}` : 'Cover'}`;
+  $('count').textContent = `${ageLabel(group)} · ${i ? t('count.page', { i, n: group.pages.length - 1 }) : t('cover')}`;
   $('prev').disabled = i === 0;
   $('next').disabled = i === group.pages.length - 1;
-  indexes[group.id] = i;
-  persist();
+  if (state.indexes[group.id] !== i) { state.indexes[group.id] = i; state.touch('indexes'); }
 }
 
-// Counts only shapes a child can actually reach, so every page can be finished.
-function progress() {
-  const map = fills[key()] ?? {};
-  const done = targets.filter((t) => map[t.k]).length;
-  const total = targets.length;
-  const complete = total > 0 && done === total;
-  $('progressText').textContent = complete ? 'All colored, great job!' : `${done} of ${total} parts colored`;
-  $('progressFill').style.width = `${total ? (100 * done) / total : 0}%`;
-  $('findMissed').hidden = !done || complete;
-  if (complete) finished[key()] = true; else delete finished[key()];
-  return complete;
-}
-
-// Every change goes through here: snapshot for undo, apply, repaint, celebrate on completion, save.
-function commit(change) {
-  const k = key();
-  const before = { f: { ...(fills[k] ?? {}) }, s: [...(stickers[k] ?? [])] };
-  const wasDone = progress();
-  change(k);
-  (undo[k] ??= []).push(before);
-  if (undo[k].length > UNDO_LIMIT) undo[k].shift();
-  refresh();
-  if (progress() && !wasDone) {
-    celebrate($('stage'), REDUCED);
+// Every change goes through here: apply (with its undo step), repaint, celebrate on completion, save.
+function commit(op) {
+  const wasDone = complete();
+  applyOp(record(), op);
+  state.touchPage(key());
+  if (refresh() && !wasDone) {
+    celebrate($('stage'), REDUCED, t(`cheer.${1 + Math.floor(Math.random() * 5)}`));
+    dance(svgOf(page));
     sfx.cheer();
   }
-  persist();
 }
 
 function paint(el) {
-  const n = [...svgOf(page).querySelectorAll('*')].indexOf(el);
-  if (n < 0) return;
+  const part = parts.get(el);
+  if (!part) return;
   const { value } = palette.tool;
-  commit((k) => {
-    const map = (fills[k] ??= {});
-    if (value) map[n] = value; else delete map[n];
-  });
+  // Colour by number: the part only takes its own crayon. The eraser and the background stay free.
+  if (settings.numberMode && value && part.key !== 'bg') {
+    const want = numberOf(key(), part);
+    if (NUMBERED[want - 1][1] !== value) {
+      wobble(el);
+      sfx.nope();
+      palette.hint(want);
+      return toast(t('num.wrong', { n: want }), { ms: 2500 });
+    }
+  }
+  commit({ t: 'fill', key: part.key, c: value });
+  pop(el);
   value ? sfx.pop() : sfx.erase();
 }
 
 // Sticker tool: tap empty space to place one, tap an existing sticker to peel it off.
 function stick(x, y) {
-  const r = STICKER_SIZE[group.id] * 0.6;
-  commit((k) => {
-    const list = (stickers[k] ??= []);
-    const hit = list.findIndex((s) => Math.hypot(s.x - x, s.y - y) < r);
-    if (hit >= 0) list.splice(hit, 1); else list.push({ e: palette.tool.value, x, y });
-  });
-  sfx.sticker();
+  const reach = STICKER_SIZE[group.id] * 0.6;
+  const list = [...record().s];
+  const hit = list.findIndex((s) => Math.hypot(s.x - x, s.y - y) < reach);
+  if (hit >= 0) list.splice(hit, 1); else list.push({ e: palette.tool.value, x, y });
+  commit({ t: 'stick', list });
+  Math.random() < 0.3 ? sfx.boing() : sfx.sticker();
 }
 
 page.addEventListener('click', (e) => {
@@ -145,13 +171,22 @@ page.addEventListener('click', (e) => {
   if (palette.tool.kind === 'sticker') {
     const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
     stick(at.x, at.y);
-  } else if (e.target !== svg) {
+  } else if (!drawing() && e.target !== svg) {
     paint(e.target);
   }
 });
-bindShapeKeys(page, () => targets, (el, t) => {
-  if (palette.tool.kind === 'sticker') stick(t.x, t.y); else paint(el);
+bindShapeKeys(page, () => targets, (el, part) => {
+  if (palette.tool.kind === 'sticker') stick(part.x, part.y); else paint(el);
 });
+createBrush(page, {
+  active: () => !busy && drawing() && !zoom.isPinching(),
+  colour: () => palette.tool.value,
+  width: () => modes.width,
+  strokes: () => record().k,
+  onStroke: (s) => (record().k.length >= MAX_STROKES ? (refresh(), toast(t('strokes.full'), { warn: true })) : commit({ t: 'stroke', s })),
+  onRub: (idx) => { commit({ t: 'rub', idx }); sfx.erase(); },
+});
+$('palette').addEventListener('click', () => page.classList.toggle('brushing', drawing()));
 
 async function turn(to) {
   if (busy || to < 0 || to >= group.pages.length || to === index) return;
@@ -168,7 +203,7 @@ async function turn(to) {
   busy = false;
 }
 
-function openGroup(g, i = indexes[g.id] ?? 0) {
+function openGroup(g, i = state.indexes[g.id] ?? 0) {
   group = g;
   $('welcome').hidden = true;
   $('app').hidden = false;
@@ -179,122 +214,84 @@ function openGroup(g, i = indexes[g.id] ?? 0) {
 
 function thumb(g, i) {
   const tmp = document.createElement('div');
-  render(tmp, i, g);
-  return svgOf(tmp);
+  return render(tmp, i, g);
 }
 
-function goHome() {
-  // Welcome cards show each group's first page, with colours the child already added.
-  $('ages').replaceChildren(...GROUPS.map((g) => ageCard(g, {
-    label: ageLabel(g), art: thumb(g, 1), onOpen: () => openGroup(g),
-    started: g.pages.filter((_, i) => i && Object.keys(fills[key(i, g)] ?? {}).length).length,
-    done: g.pages.filter((_, i) => i && finished[key(i, g)]).length,
-  })));
-  const count = GROUPS.reduce((n, g) => n + g.pages.filter((_, i) => i && finished[key(i, g)]).length, 0);
-  $('gallery').querySelector('.lbl').textContent = `My finished pages${count ? ` (${count})` : ''}`;
-  $('app').hidden = true;
-  $('welcome').hidden = false;
-}
-const guarded = (action) => async () => { if (!locked || await parentGate()) action(); };
-
-$('home').addEventListener('click', guarded(goHome));
 $('prev').addEventListener('click', () => turn(index - 1));
 $('next').addEventListener('click', () => turn(index + 1));
 document.addEventListener('keydown', (e) => {
   if (!$('welcome').hidden || document.querySelector('dialog[open]')) return;
-  if (e.target.closest('[role=tablist], #palette, svg.art, input')) return;
+  if (e.target.closest('[role=tablist], #palette, #modes, svg.art, input, select')) return;
   if (e.key === 'ArrowRight') turn(index + 1);
   if (e.key === 'ArrowLeft') turn(index - 1);
 });
 
 $('undo').addEventListener('click', () => {
-  const snap = undo[key()]?.pop();
-  if (!snap) return;
-  fills[key()] = snap.f;
-  stickers[key()] = snap.s;
+  if (!undoLast(record())) return;
+  state.touchPage(key());
   refresh();
-  persist();
+});
+
+// "Surprise me!": colours every blank part at random (or re-rolls the whole page once it is full).
+$('surprise').addEventListener('click', () => {
+  const rec = record();
+  const blank = targets.filter((part) => !rec.f[part.key]);
+  const chosen = blank.length ? blank : targets;
+  if (!chosen.length) return;
+  commit({ t: 'fills', map: Object.fromEntries(chosen.map((part) => [part.key, SURPRISE[Math.floor(Math.random() * SURPRISE.length)]])) });
+  chosen.forEach((part) => pop(part.el));
+  sfx.giggle();
 });
 
 // Erase needs a second tap (or the grown-up check when the parent lock is on).
-const eraseNow = () => {
-  commit((k) => { fills[k] = {}; stickers[k] = []; });
-  sfx.erase();
-};
-const eraseTwice = confirmTwice($('clear'), 'Tap again to erase', eraseNow);
+const eraseNow = () => { commit({ t: 'clear' }); sfx.erase(); };
+const eraseTwice = confirmTwice($('clear'), t('erase.again'), eraseNow);
 $('clear').addEventListener('click', async () => {
-  if (!locked) eraseTwice();
-  else if (await parentGate()) eraseNow();
+  if (!settings.locked) eraseTwice();
+  else if (await gate()) eraseNow();
 });
 
 $('findMissed').addEventListener('click', () => {
-  const map = fills[key()] ?? {};
-  const all = [...svgOf(page).querySelectorAll('*')];
-  const missed = targets.filter((t) => !map[t.k]);
+  const rec = record();
+  const missed = targets.filter((part) => !rec.f[part.key]);
   if (!missed.length) return;
   if (group.id !== '2-3') zoom.focus(missed[0].x, missed[0].y);
-  missed.forEach((t) => all[t.k].classList.add('flash'));
-  setTimeout(() => missed.forEach((t) => all[t.k].classList.remove('flash')), 2400);
+  missed.forEach((part) => part.el.classList.add('flash'));
+  setTimeout(() => missed.forEach((part) => part.el.classList.remove('flash')), 2400);
 });
 $('zoomIn').onclick = zoom.in; $('zoomOut').onclick = zoom.out;
 
+function syncToggles() {
+  $('numbers').setAttribute('aria-pressed', String(settings.numberMode));
+  $('sound').setAttribute('aria-pressed', String(!isMuted()));
+  $('sound').querySelector('.lbl').textContent = isMuted() ? t('sound.off') : t('sound.on');
+  $('setSound').checked = !isMuted();
+  $('surprise').hidden = settings.numberMode;
+  modes.setEnabled(!settings.numberMode);
+  palette.setNumberMode(settings.numberMode);
+  page.classList.toggle('brushing', drawing());
+}
+
 $('numbers').addEventListener('click', () => {
-  numberMode = !numberMode;
+  settings.numberMode = !settings.numberMode;
+  state.touch('settings');
   syncToggles();
-  palette.setNumberMode(numberMode);
   show(index);
 });
-
-const toggleSound = (on) => { setMuted(!on); syncToggles(); persist(); };
+const toggleSound = (on) => { setMuted(!on); settings.muted = !on; state.touch('settings'); syncToggles(); };
 $('sound').addEventListener('click', () => toggleSound(isMuted()));
 
-function syncToggles() {
-  $('numbers').setAttribute('aria-pressed', String(numberMode));
-  $('sound').setAttribute('aria-pressed', String(!isMuted()));
-  $('sound').querySelector('.lbl').textContent = isMuted() ? 'Sound off' : 'Sound on';
-  $('setSound').checked = !isMuted();
-  $('setLock').checked = locked;
-}
-
-$('save').addEventListener('click', () => savePng(svgOf(page), group.pages[index].title));
+$('save').addEventListener('click', () => savePng(svgOf(page), titleOf(group.pages[index])));
 setupPrint($('print'), $('printDlg'));
 
-function openAllPages() {
-  $('clearAll').hidden = false;
-  openGrid(`${ageLabel(group)} · Pick a page`, group.pages.map((p, i) => ({
-    svg: thumb(group, i), label: i ? `${i}. ${p.title}` : 'Cover',
-    finished: finished[key(i)], current: i === index, open: () => turn(i),
-  })));
-}
-$('gridBtn').addEventListener('click', openAllPages);
-
-// Clear every page in this age group: grown-up check (if locked) + a second confirmation.
-$('clearAll').addEventListener('click', async () => {
-  $('grid').close();
-  const n = group.pages.length - 1;
-  if ((locked && !(await parentGate()))
-    || !(await askConfirm($('confirmDlg'), `Erase all ${n} pages in ${ageLabel(group)}? Every color and sticker goes back to blank. This can't be undone.`))) return openAllPages();
-  group.pages.forEach((_, i) => { for (const store of [fills, stickers, finished, undo]) delete store[key(i)]; });
-  sfx.erase();
-  show(index);
-  openAllPages();
+const { goHome } = initShelf({
+  state, key, ageLabel, titleOf, thumb, gate, turn, openGroup,
+  open: () => ({ group, index }),
+  reshow: () => show(index),
 });
 
-$('gallery').addEventListener('click', () => (($('clearAll').hidden = true), openGrid('My finished pages', GROUPS.flatMap((g) => g.pages
-  .map((p, i) => ({ p, i }))
-  .filter(({ i }) => i && finished[key(i, g)])
-  .map(({ p, i }) => ({ svg: thumb(g, i), label: `${ageLabel(g)} · ${p.title}`, finished: true, open: () => openGroup(g, i) }))),
-'Finish a page and it will show up here with a gold star!')));
-
-$('grownups').addEventListener('click', () => $('settings').showModal());
-$('setSound').addEventListener('change', (e) => toggleSound(e.target.checked));
-$('setLock').addEventListener('change', async (e) => {
-  // Turning the lock off is itself a grown-up action.
-  if (!e.target.checked && locked && !(await parentGate())) { e.target.checked = true; return; }
-  locked = e.target.checked;
-  persist();
-});
-
-palette.setNumberMode(numberMode);
+$('home').addEventListener('click', guarded(goHome));
+initSettings({ state, gate, onSound: toggleSound });
 syncToggles();
 goHome();
+registerOffline();

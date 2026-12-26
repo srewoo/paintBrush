@@ -6,3 +6,5 @@ svg.art :where(path, circle, ellipse, rect, polygon, polyline) { fill: #fff; }
 svg.art .bg { stroke: none; }
 svg.art .l { fill: none; pointer-events: none; }
 svg.art .k { fill: #1d1d1f; pointer-events: none; }
+/* Always-white bits (eye whites, teeth): never colourable, taps pass through to the part beneath. */
+svg.art .w { fill: #fff; pointer-events: none; }

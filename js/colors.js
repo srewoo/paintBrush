@@ -1,4 +1,4 @@
-// Crayon sets. Shiny + Mix crayons are SVG gradients defined once in book.html's #defs and filled via url(#id).
+// Crayon sets. Shiny + Mix crayons are SVG gradients defined once in the page's #defs and filled via url(#id).
 export const GRADIENTS = {
   gold: ['#8a6512', '#f7d774', '#c9962a', '#fff1a8', '#a8781a'],
   silver: ['#6e7378', '#e9ecef', '#a3a9ae', '#ffffff', '#80868b'],
@@ -48,7 +48,9 @@ export const SETS = {
 export const NUMBERED = ['Red', 'Orange', 'Yellow', 'Green', 'Sky blue', 'Blue', 'Purple', 'Pink', 'Brown', 'Gray']
   .map((name) => SETS.Bright.find(([n]) => n === name));
 
-export const STICKERS = ['⭐', '❤️', '🌈', '🦋', '🌸', '🎈', '🐞', '☀️', '🌙', '🍀', '👑', '🚀', '🐠', '🍓', '🦄'];
+// The second half is the silly set: glasses, hats and moustaches to dress the characters up.
+export const STICKERS = ['⭐', '❤️', '🌈', '🦋', '🌸', '🎈', '🐞', '☀️', '🌙', '🍀', '👑', '🚀', '🐠', '🍓', '🦄',
+  '👀', '😎', '🥸', '👓', '🎩', '🧢', '🎀', '👄', '👃', '🎉', '💤', '💖', '🍕', '🧦', '🎸'];
 
 // Icon shown on each tab so pre-readers can pick a set by look.
 export const TAB_ICONS = {
@@ -58,10 +60,13 @@ export const TAB_ICONS = {
   Mix: 'linear-gradient(135deg, #ef4444, #facc15, #22c55e, #3b82f6, #a78bfa)',
 };
 
+// Each gradient is defined twice: g-<id> stretches over the part it fills, gu-<id> stretches over the
+// whole page, which is what a thin brush stroke needs (a straight stroke has no box to stretch over).
 export function drawGradients(svg) {
+  const stopsOf = (stops) => stops.map((c, i) => `<stop offset="${(i / (stops.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('');
   svg.innerHTML = `<defs>${Object.entries(GRADIENTS).map(([id, stops]) =>
-    `<linearGradient id="g-${id}" x1="0" y1="0" x2="1" y2="1">${stops.map((c, i) =>
-      `<stop offset="${(i / (stops.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')}</defs>`;
+    `<linearGradient id="g-${id}" x1="0" y1="0" x2="1" y2="1">${stopsOf(stops)}</linearGradient>`
+    + `<linearGradient id="gu-${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="400" y2="400">${stopsOf(stops)}</linearGradient>`).join('')}</defs>`;
 }
 
 export const crayonSvg = (c) => `<svg viewBox="0 0 84 22" aria-hidden="true">
@@ -73,3 +78,12 @@ export const crayonSvg = (c) => `<svg viewBox="0 0 84 22" aria-hidden="true">
 export const ERASER_SVG = `<svg viewBox="0 0 84 22" aria-hidden="true">
   <rect x="1" y="3" width="60" height="16" rx="4" fill="#f9c6d4" stroke="#2b2620" stroke-width="1.5"/>
   <path d="M40 3 V19" stroke="#2b2620" stroke-width="1.5" stroke-dasharray="2 2"/></svg>`;
+
+// The CSS twin of a crayon value, for HTML chips and buttons (url(#id) only works inside SVG).
+export function cssFill(value) {
+  const id = value.match(/#g-(\w+)/)?.[1];
+  return id && GRADIENTS[id] ? `linear-gradient(135deg, ${GRADIENTS[id].join(', ')})` : value;
+}
+
+// The bright solid colours "Surprise me!" picks from.
+export const SURPRISE = SETS.Bright.slice(0, 12).map(([, value]) => value);

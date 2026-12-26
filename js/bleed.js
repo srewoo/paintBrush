@@ -3,7 +3,7 @@
 // right and bottom edges. Measured once per drawing in a hidden on-page probe (getBBox needs layout),
 // then applied to every copy: the book page, the flip sheet, thumbnails, saved pictures.
 // ponytail: geometric heuristic (wide, low, edge within 40 units of the border); fix in the art if a page needs more.
-const SHAPES = ':is(path, rect, polygon, ellipse):not(.l, .k, .bg)';
+const SHAPES = ':is(path, rect, polygon, ellipse):not(.l, .k, .w, .bg)';
 const cache = new Map(); // art string -> [[element index, transform]]
 
 export function bleedGround(svg, art) {

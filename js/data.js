@@ -10,8 +10,11 @@ const balloon = (x, y) => `<path class="l" d="M${x} ${y + 50} q-12 30 ${200 - x 
   <polygon points="${x - 7},${y + 54} ${x + 7},${y + 54} ${x},${y + 44}"/><ellipse cx="${x}" cy="${y}" rx="38" ry="46"/>
   <path class="l" d="M${x - 20} ${y - 18} q8 -14 22 -16"/>`;
 
+// Group names and blurbs are translated: see group.<id>.name / .blurb in js/lang/*.js.
 const COVER = {
-  title: 'Pick a crayon, then tap the picture!',
+  id: 'cover',
+  title: 'Cover',
+  cover: true,
   art: `${star(42, 40, 20)}${star(358, 44, 20)}${star(36, 236, 16)}${star(364, 232, 16)}
     <text class="k cover-title" x="206" y="104" text-anchor="middle" textLength="330" lengthAdjust="spacingAndGlyphs">COLORING</text>
     <text class="cover-title" x="200" y="98" text-anchor="middle" textLength="330" lengthAdjust="spacingAndGlyphs">COLORING</text>
@@ -20,7 +23,7 @@ const COVER = {
     ${balloon(118, 286)}${balloon(282, 286)}${balloon(200, 262)}`,
 };
 export const GROUPS = [
-  { id: '2-3', name: 'Little Artists', blurb: 'Big, simple shapes', pages: [COVER, ...little] },
-  { id: '4-6', name: 'Junior Artists', blurb: 'Animals, vehicles & fun', pages: [COVER, ...junior] },
-  { id: '7-9', name: 'Big Artists', blurb: 'Detailed scenes & patterns', pages: [COVER, ...big] },
+  { id: '2-3', pages: [COVER, ...little] },
+  { id: '4-6', pages: [COVER, ...junior] },
+  { id: '7-9', pages: [COVER, ...big] },
 ];

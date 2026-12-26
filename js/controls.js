@@ -23,8 +23,10 @@ export function confirmTwice(btn, armedText, action) {
 }
 
 // Second-confirmation dialog for big destructive actions. Resolves true only on the "yes" button.
-export function askConfirm(dialog, message) {
+export function askConfirm(dialog, message, { yes, no } = {}) {
   dialog.querySelector('.confirm-msg').textContent = message;
+  if (yes) dialog.querySelector('[value=yes]').textContent = yes;
+  if (no) dialog.querySelector('[value=cancel]').textContent = no;
   dialog.returnValue = '';
   dialog.showModal();
   return new Promise((resolve) => {

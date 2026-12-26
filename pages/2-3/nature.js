@@ -1,27 +1,132 @@
-// Nature colouring pages for toddlers (2-3): Sun, Moon, Cloud, Flower, Leaf, Tree, House, Umbrella, Cup, Hat.
-const ring = (n, shape, cx, cy) => Array.from({ length: n }, (_, i) =>
-  shape.replace('/>', ` transform="rotate(${(360 / n) * i} ${cx} ${cy})"/>`)).join('');
-const hill = '<path d="M25 375V335Q200 300 375 335V375Z"/>';
-// ground(): grass that bleeds off the page on three sides.
-const ground = '<path d="M-20 360Q200 322 420 360V420H-20Z"/>';
-// apple(): small chunky apple with a stalk line, centred on x,y.
-const apple = (x, y) => `<path d="M${x} ${y - 14}C${x - 10} ${y - 24} ${x - 28} ${y - 18} ${x - 28} ${y + 2}C${x - 28} ${y + 22} ${x - 10} ${y + 30} ${x} ${y + 24}C${x + 10} ${y + 30} ${x + 28} ${y + 22} ${x + 28} ${y + 2}C${x + 28} ${y - 18} ${x + 10} ${y - 24} ${x} ${y - 14}Z"/><path class="l" d="M${x} ${y - 14}q1-10 7-15"/>`;
-const drop = (x, y) => `<path d="M${x} ${y}Q${x + 28} ${y + 38} ${x + 26} ${y + 52}A26 26 0 0 1 ${x - 26} ${y + 52}Q${x - 28} ${y + 38} ${x} ${y}Z"/>`;
-const star = (cx, cy, r) => `<polygon points="${Array.from({ length: 10 }, (_, i) => {
-  const a = (Math.PI / 5) * i - Math.PI / 2, d = i % 2 ? r * 0.55 : r;
-  return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`;
-}).join(' ')}"/>`;
-const face = (x, y, w) => `<circle class="k" cx="${x - w}" cy="${y}" r="8"/><circle class="k" cx="${x + w}" cy="${y}" r="8"/><path class="l" d="M${x - w} ${y + 32}q${w} ${w * 0.8} ${w * 2} 0"/>`;
+// Nature colouring pages for toddlers (2-3): Sun, Moon, Cloud, Flower, Leaf, Tree, House, Umbrella, Cup, Hat,
+// Sleepy Mushroom, Happy Rainbow.
+// part(): colourable path with its colour-by-number key. oval(): colourable ellipse.
+const part = (n, d) => `<path data-n="${n}" d="${d}"/>`;
+const oval = (n, cx, cy, rx, ry = rx) => `<ellipse data-n="${n}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+const line = (d) => `<path class="l" d="${d}"/>`;
+// eye(): white of radius r with a googly pupil that follows the child's finger.
+const eye = (x, y, r = 18, p = r / 2) => `<circle class="w" cx="${x}" cy="${y}" r="${r}"/><circle class="k eye" cx="${x}" cy="${y}" r="${p}"/>`;
+// pupil(): pupil only, for faces that already draw their own whites.
+const pupil = (x, y, r) => `<circle class="k eye" cx="${x}" cy="${y}" r="${r}"/>`;
+// ground(): bleeds off the page on three sides.
+const ground = (n, y) => part(n, `M-20 ${y}Q200 ${y - 34} 420 ${y}V420H-20Z`);
+// apple(): chunky apple with a stalk line, centred on x,y.
+const apple = (x, y) => part(1, `M${x} ${y - 16}C${x - 10} ${y - 28} ${x - 33} ${y - 21} ${x - 33} ${y + 2}C${x - 33} ${y + 26} ${x - 12} ${y + 34} ${x} ${y + 27}C${x + 12} ${y + 34} ${x + 33} ${y + 26} ${x + 33} ${y + 2}C${x + 33} ${y - 21} ${x + 10} ${y - 28} ${x} ${y - 16}Z`) + line(`M${x} ${y - 16}q0-12 9-18`);
+const drop = (x, y) => part(6, `M${x} ${y}Q${x + 30} ${y + 36} ${x + 28} ${y + 54}A28 28 0 0 1 ${x - 28} ${y + 54}Q${x - 30} ${y + 36} ${x} ${y}Z`);
+
+const sun = () => Array.from({ length: 8 }, (_, i) =>
+  `<path data-n="2" transform="rotate(${45 * i} 200 200)" d="M164 120Q178 36 193 27Q200 23 207 27Q222 36 236 120Z"/>`).join('')
+  + oval(3, 200, 200, 106)
+  + eye(162, 174, 24, 12) + line('M222 176q18-18 36 0') + line('M138 220Q200 282 262 220')
+  + part(1, 'M177 247Q200 255 223 247V270C223 302 177 302 177 270Z') + line('M200 254V278');
+
+const moon = () => part(3, 'M225 90A140 140 0 1 0 270 360A158 158 0 0 1 225 90Z')
+  + part(6, 'M176 102C152 46 76 42 46 92C32 114 30 134 32 152L60 152C64 128 92 118 100 170Q152 158 176 102Z')
+  + oval(1, 46, 164, 22)
+  + eye(116, 208, 21, 11) + line('M88 252Q118 288 158 260')
+  + ['326 84', '338 222', '330 326'].map((at) => `<path data-n="2" transform="translate(${at})" d="M0-48L13-17L47-15L21 7L29 40L0 22L-29 40L-21 7L-47-15L-13-17Z"/>`).join('');
+
+const cloud = () => oval(6, 200, 362, 172, 30) + drop(48, 250) + drop(352, 250)
+  + '<path class="w" d="M149 240H169V300H149ZM233 240H253V300H233Z"/>'
+  + part(1, 'M136 292H180V340Q180 362 156 362H112C94 362 94 330 120 328L136 324Z')
+  + part(1, 'M220 292H264V324L280 328C306 330 306 362 288 362H244Q220 362 220 340Z')
+  + part(5, 'M90 260A56 56 0 0 1 88 150A72 72 0 0 1 205 82A64 64 0 0 1 312 132A62 62 0 0 1 308 260Z')
+  + eye(160, 160, 23, 12) + eye(240, 160, 23, 12) + line('M148 198Q200 258 252 198Z');
+
+const flower = () => part(4, 'M200 312C158 250 90 244 56 270C92 326 160 338 200 312C240 338 308 326 344 270C310 244 242 250 200 312Z')
+  + part(4, 'M182 200H218V362H182Z') + ground(4, 364)
+  + [0, 72, 144, 216, 288].map((a) => `<ellipse data-n="8" cx="200" cy="74" rx="48" ry="56" transform="rotate(${a} 200 150)"/>`).join('')
+  + oval(3, 200, 150, 70)
+  + eye(176, 126, 18, 9) + eye(224, 126, 18, 9) + line('M158 153Q200 189 242 153')
+  + part(1, 'M181 168Q200 174 219 168V188C219 214 181 214 181 188Z') + line('M200 173V193');
+
+const leaf = () => ground(9, 362)
+  + part(9, 'M130 300H158C160 335 154 355 134 374C120 386 102 368 116 356C130 342 132 326 130 300Z')
+  + part(4, 'M142 318C30 290 0 160 142 24C220 70 260 110 272 142Q232 138 232 170Q202 186 232 208Q220 242 262 242C240 290 200 316 142 318Z')
+  + line('M144 312V262M144 292l-34-26M144 284l32-24')
+  + eye(98, 154, 19, 10) + eye(166, 154, 19, 10) + line('M78 128q18-18 36-8M150 116q20-8 34 10')
+  + '<ellipse class="k" cx="133" cy="208" rx="16" ry="21"/>'
+  + oval(2, 361, 334, 27) + oval(3, 325, 323, 36) + oval(2, 312, 260, 48)
+  + line('M294 215q-12-30-30-32M326 212q8-30 30-30')
+  + eye(293, 250, 15, 8) + eye(330, 250, 15, 8) + line('M286 277q24 24 50 0');
+
+const tree = () => ground(4, 362)
+  + part(9, 'M168 240C172 290 168 320 156 344Q142 362 118 368Q200 382 282 368Q258 362 244 344C232 320 228 290 232 240Z')
+  + part(4, 'M92 270A66 66 0 0 1 72 152A70 70 0 0 1 140 80A70 70 0 0 1 262 80A70 70 0 0 1 330 152A66 66 0 0 1 308 270Q200 292 92 270Z')
+  + apple(200, 60) + apple(84, 208) + apple(316, 208)
+  + eye(166, 153, 23, 12) + eye(234, 153, 23, 12) + line('M145 122q18-16 36-8M219 114q18-8 36 8')
+  + '<ellipse class="k" cx="200" cy="216" rx="22" ry="28"/>';
+
+const house = () => part(5, 'M294 70C268 72 264 40 290 38C292 12 336 10 342 34C372 28 384 66 356 74C344 88 304 88 294 70Z')
+  + part(1, 'M270 90H322V190H270Z')
+  + part(3, 'M70 170H330V360H70Z')
+  + part(1, 'M36 180L200 40L364 180Z')
+  + '<circle class="w" cx="134" cy="222" r="36"/><circle class="w" cx="266" cy="222" r="36"/>'
+  + part(1, 'M128 274H272C268 324 240 344 200 344C160 344 132 324 128 274Z')
+  + '<path class="w" d="M176 274H200V298H176ZM200 274H224V298H200Z"/>'
+  + ground(4, 374)
+  + pupil(138, 226, 15) + pupil(262, 226, 15);
+
+const umbrella = () => oval(6, 222, 358, 160, 28) + drop(42, 36) + drop(358, 36) + drop(42, 210)
+  + part(2, 'M137 160H163V336C163 384 96 384 96 336H122C122 352 137 352 137 336Z')
+  + part(1, 'M70 190C74 108 126 48 200 40C163 72 138 124 135 190Q103 156 70 190Z')
+  + part(1, 'M330 190C326 108 274 48 200 40C237 72 262 124 265 190Q297 156 330 190Z')
+  + part(6, 'M200 40C163 72 138 124 135 190Q167 156 200 190Q233 156 265 190C262 124 237 72 200 40Z')
+  + line('M200 40V18')
+  + part(3, 'M220 296C200 279 207 240 241 240C271 240 278 275 264 292C283 300 297 296 315 281C326 325 299 355 255 355C213 355 194 317 220 296Z')
+  + part(2, 'M218 261C196 257 172 269 172 278C187 299 208 296 224 283Z')
+  + eye(242, 263, 16, 8) + line('M255 314q13 21 36 6');
+
+const cup = () => oval(6, 180, 340, 160, 36)
+  + part(1, 'M276 180C378 170 378 316 270 308L274 274C326 282 328 208 278 214Z')
+  + part(1, 'M70 160H290L272 320Q268 346 244 346H116Q92 346 88 320Z')
+  + oval(9, 180, 160, 110, 30)
+  + part(8, 'M122 164V96Q122 62 180 62Q238 62 238 96V164Q180 184 122 164Z')
+  + eye(158, 104, 18, 9) + eye(202, 104, 18, 9) + line('M160 130q20 20 40 0')
+  + eye(138, 225, 22, 11) + eye(222, 225, 22, 11) + line('M130 260Q180 302 230 260')
+  + part(8, 'M172 280Q192 282 213 273L220 290C232 322 186 338 178 308Z')
+  + line('M92 110q-18-20 0-40q16-18 0-36M268 110q-18-20 0-40q16-18 0-36');
+
+// A top hat with a mouse peeking over the top.
+const hat = () => oval(10, 126, 64, 40) + oval(10, 274, 64, 40)
+  + oval(8, 126, 64, 20) + oval(8, 274, 64, 20)
+  + oval(10, 200, 116, 72, 68)
+  + part(6, 'M104 170Q200 146 296 170C282 226 282 274 294 328Q200 356 106 328C118 274 118 226 104 170Z')
+  + part(6, 'M40 302C8 330 36 386 200 386C364 386 392 330 360 302C344 294 330 316 294 322Q200 350 106 322C70 316 56 294 40 302Z')
+  + part(1, 'M113 268Q200 290 287 268C288 290 290 308 294 328Q200 356 106 328C110 308 112 290 113 268Z')
+  + oval(10, 140, 168, 27, 21) + oval(10, 260, 168, 27, 21)
+  + line('M130 178v10M150 178v10M250 178v10M270 178v10')
+  + eye(172, 97, 19, 10) + eye(228, 97, 19, 10)
+  + '<ellipse class="k" cx="200" cy="123" rx="13" ry="10"/>'
+  + line('M180 140q20 18 40 0M158 124l-46-8M160 138l-42 10M242 124l46-8M240 138l42 10');
+
+const mushroom = () => ground(4, 364)
+  + part(3, 'M128 200H272C266 260 296 300 290 338C282 384 118 384 110 338C104 300 134 260 128 200Z')
+  + part(1, 'M36 204C40 112 108 62 200 62C292 62 360 112 364 204Q364 232 320 232Q200 214 80 232Q36 232 36 204Z')
+  + oval(3, 102, 178, 30, 27) + oval(3, 204, 160, 34, 27) + oval(3, 302, 180, 30, 27)
+  + part(6, 'M244 76C262 34 320 24 354 64Q368 80 368 96L346 100C340 78 326 80 322 114Q288 82 244 76Z')
+  + oval(1, 360, 112, 20)
+  + line('M144 266q21 22 42 0M214 266q21 22 42 0') + line('M186 310q14 12 28 0')
+  + line('M20 62h30L20 94h30M62 22h24L62 48h24');
+
+const rainbow = () => [[1, 180, 136], [3, 136, 92], [6, 92, 48]].map(([n, R, r]) =>
+  part(n, `M${200 - R} 290A${R} ${R} 0 0 1 ${200 + R} 290H${200 + r}A${r} ${r} 0 0 0 ${200 - r} 290Z`)).join('')
+  + part(5, 'M44 358A42 42 0 0 1 38 280A52 52 0 0 1 128 264A44 44 0 0 1 176 312A32 32 0 0 1 158 358Z')
+  + part(5, 'M356 358A42 42 0 0 0 362 280A52 52 0 0 0 272 264A44 44 0 0 0 224 312A32 32 0 0 0 242 358Z')
+  + eye(80, 301, 18, 9) + eye(130, 301, 18, 9) + line('M78 326q27 30 54 0')
+  + eye(270, 298, 18, 9) + line('M304 300q16-16 32 0') + line('M264 318q36 40 72 0');
 
 export default [
-  { title: 'Sun', art: `${ring(8, '<polygon points="168,100 200,28 232,100"/>', 200, 200)}<circle cx="200" cy="200" r="102"/>${face(200, 185, 35)}` },
-  { title: 'Moon', art: `<path d="M230 55A150 150 0 1 0 230 345A170 170 0 0 1 230 55Z"/>${star(305, 95, 50)}${star(322, 215, 48)}${star(298, 325, 46)}<circle class="k" cx="100" cy="175" r="8"/><path class="l" d="M82 225q22 20 46 4"/>` },
-  { title: 'Cloud', art: `<path d="M90 250A52 52 0 0 1 95 150A68 68 0 0 1 215 110A58 58 0 0 1 310 165A45 45 0 0 1 305 250Z"/>${face(200, 185, 38)}${drop(120, 285)}${drop(200, 290)}${drop(280, 285)}` },
-  { title: 'Flower', art: `<rect x="185" y="190" width="30" height="150" rx="10"/><path d="M200 300C165 245 105 245 85 265C110 300 165 310 200 300Z"/><path d="M200 270C235 215 295 215 315 235C290 270 235 280 200 270Z"/>${hill}${ring(5, '<ellipse cx="200" cy="82" rx="44" ry="50"/>', 200, 145)}<circle cx="200" cy="145" r="55"/>${face(200, 132, 20)}` },
-  { title: 'Leaf', art: `${ground}<g transform="translate(0 -8) rotate(-20 200 190)"><path d="M189 268H211C213 290 206 318 192 336A10.4 10.4 0 0 1 174 326C186 310 190 290 189 268Z"/><path d="M200 278C112 248 82 140 200 32C318 140 288 248 200 278Z"/><path class="l" d="M200 270V222"/><circle class="k" cx="175" cy="150" r="9"/><circle class="k" cx="225" cy="150" r="9"/><path class="l" d="M178 176q22 20 44 0"/></g>` },
-  { title: 'Tree', art: `${ground}<path d="M172 220C176 260 176 300 168 330Q150 344 132 348Q200 358 268 348Q250 344 232 330C224 300 224 260 228 220Z"/><path d="M90 225A62 62 0 0 1 92 108A78 78 0 0 1 228 52A72 72 0 0 1 322 130A62 62 0 0 1 306 240Q200 268 90 225Z"/>${apple(108, 170)}${apple(292, 175)}${apple(150, 92)}${face(205, 150, 34)}` },
-  { title: 'House', art: `${hill}<rect x="255" y="75" width="50" height="80"/><rect x="90" y="180" width="220" height="165"/><polygon points="65,195 200,60 335,195"/><rect x="170" y="245" width="60" height="100" rx="6"/><rect x="102" y="210" width="56" height="56" rx="4"/><rect x="242" y="210" width="56" height="56" rx="4"/><circle class="k" cx="218" cy="298" r="6"/>` },
-  { title: 'Umbrella', art: `<path d="M187 230H213V320A43 43 0 0 1 127 320V305H153V320A17 17 0 0 0 187 320Z"/><path d="M50 200A150 150 0 0 1 350 200A50 50 0 0 1 250 200A50 50 0 0 1 150 200A50 50 0 0 1 50 200Z"/><path d="M200 50Q145 110 150 200A50 50 0 0 0 250 200Q255 110 200 50Z"/>${drop(70, 40)}${drop(330, 40)}` },
-  { title: 'Cup', art: `<ellipse cx="180" cy="335" rx="150" ry="30"/><path d="M285 165A70 70 0 1 1 285 305A70 70 0 1 1 285 165ZM285 197A38 38 0 1 0 285 273A38 38 0 1 0 285 197Z"/><path d="M70 140H290L272 312Q269 330 252 330H108Q91 330 88 312Z"/><ellipse cx="180" cy="140" rx="110" ry="24"/>${face(180, 210, 38)}<path class="l" d="M145 100q-15-20 0-38q15-18 0-36M215 100q-15-20 0-38q15-18 0-36"/>` },
-  { title: 'Hat', art: `<ellipse cx="200" cy="285" rx="175" ry="62"/><path d="M95 282C80 75 320 75 305 282Q200 312 95 282Z"/><path d="M93 230Q200 258 307 230L305 282Q200 312 95 282Z"/><polygon points="200,262 135,225 135,300"/><polygon points="200,262 265,225 265,300"/><circle cx="200" cy="263" r="24"/>` },
+  { title: 'Sun', art: sun() },
+  { title: 'Moon', art: moon() },
+  { title: 'Cloud', art: cloud() },
+  { title: 'Flower', art: flower() },
+  { title: 'Leaf', art: leaf() },
+  { title: 'Tree', art: tree() },
+  { title: 'House', rev: 2, art: house() },
+  { title: 'Umbrella', rev: 2, art: umbrella() },
+  { title: 'Cup', art: cup() },
+  { title: 'Hat', rev: 2, art: hat() },
+  { title: 'Sleepy Mushroom', art: mushroom() },
+  { title: 'Happy Rainbow', art: rainbow() },
 ];

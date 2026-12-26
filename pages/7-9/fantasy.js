@@ -1,470 +1,529 @@
-// Fantasy colouring pages for ages 7-9: detailed scenes. Helpers build repeated
-// closed shapes (scales, planks, stones, coins); each `art` is plain inner SVG.
-const f = (n) => +n.toFixed(1);
-const pts = (list) => list.map(([x, y]) => `${f(x)},${f(y)}`).join(' ');
-const poly = (list) => `<polygon points="${pts(list)}"/>`;
-const circ = (x, y, r, c) => `<circle${c ? ` class="${c}"` : ''} cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`;
-const ell = (x, y, rx, ry, rot = 0) =>
-  `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${rx}" ry="${ry}"${rot ? ` transform="rotate(${rot} ${f(x)} ${f(y)})"` : ''}/>`;
-const rect = (x, y, w, h, rx = 0) => `<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}"${rx ? ` rx="${rx}"` : ''}/>`;
-const path = (d, c) => `<path${c ? ` class="${c}"` : ''} d="${d}"/>`;
-const line = (d) => path(d, 'l');
-const all = (list, fn) => list.map(fn).join('');
-const eye = (x, y, r) => circ(x, y, r) + circ(x + r * 0.15, y + r * 0.1, r * 0.55, 'k');
-const cloud = (x, y, s = 1) =>
-  `<path transform="translate(${x} ${y}) scale(${s})" d="M-40 10Q-46-6-28-10Q-24-28-2-24Q14-38 30-20Q48-18 44 10Z"/>`;
-const star = (cx, cy, R, r = R * 0.45) =>
-  poly(Array.from({ length: 10 }, (_, i) => {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r : R;
-    return [cx + d * Math.cos(a), cy + d * Math.sin(a)];
-  }));
-// Ribbon split into quads along a spine of [x, y, width] points (scales, stripes, plates).
-const bands = (spine) => {
-  const side = spine.map(([x, y, w], i) => {
-    const [ax, ay] = spine[Math.max(i - 1, 0)], [bx, by] = spine[Math.min(i + 1, spine.length - 1)];
-    const len = Math.hypot(bx - ax, by - ay), nx = (-(by - ay) / len) * w / 2, ny = ((bx - ax) / len) * w / 2;
-    return [[x + nx, y + ny], [x - nx, y - ny]];
-  });
-  return side.slice(1).map((s, i) => poly([side[i][0], s[0], s[1], side[i][1]])).join('');
-};
-// Thick rounded tube from (x1,y1) to (x2,y2): coral branches, sticks.
-const tube = (x1, y1, x2, y2, w) => {
-  const len = Math.hypot(x2 - x1, y2 - y1), nx = (-(y2 - y1) / len) * w / 2, ny = ((x2 - x1) / len) * w / 2;
-  return path(`M${f(x1 + nx)} ${f(y1 + ny)}L${f(x2 + nx)} ${f(y2 + ny)}A${w / 2} ${w / 2} 0 0 0 ${f(x2 - nx)} ${f(y2 - ny)}L${f(x1 - nx)} ${f(y1 - ny)}Z`);
-};
-const wave = (y, a = 8, x0 = 0) => {
-  let d = `M${x0 - 40} ${y}q20 ${-a} 40 0`;
-  for (let x = x0; x < 420; x += 40) d += 't40 0';
-  return path(`${d}V420H${x0 - 40}Z`);
-};
-const flower = (x, y, r = 7) =>
-  line(`M${x} ${y + r}V${y + r * 4.5}`) + ell(x + r * 1.2, y + r * 3.3, r * 0.9, r * 0.45, -30) +
-  all([0, 1, 2, 3, 4], (i) => circ(x + r * 1.15 * Math.cos(-Math.PI / 2 + i * 1.2566), y + r * 1.15 * Math.sin(-Math.PI / 2 + i * 1.2566), r * 0.75)) +
-  circ(x, y, r * 0.75);
-const weed = (x, y, h = 1) =>
-  `<path transform="translate(${x} ${y}) scale(0.8 ${h})" d="M-12 0C-32-30 8-60-10-90C-26-118 4-140 0-165C26-140 12-114 14-90C32-60-4-30 14 0Z"/>`;
-const fish = (x, y, s = 1, flip = false) =>
-  `<g transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})"><polygon points="20,0 40,-14 40,14"/><path d="M-10-12Q0-32 18-10Z"/>` +
-  `<ellipse cx="0" cy="0" rx="26" ry="14"/><path d="M-4-13.6Q-10 0-4 13.6L5 13.4Q-1 0 5-13.4Z"/><path d="M10-12Q4 0 10 12L15 10Q10 0 15-10Z"/>` +
-  `<circle cx="-14" cy="-3" r="6"/><circle class="k" cx="-15" cy="-3" r="3"/><path class="l" d="M-24 4q4 3 7 1"/></g>`;
-const shell = (x, y, s = 1) =>
-  `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-20 0Q-26-26 0-30Q26-26 20 0Z"/><rect x="-8" y="-2" width="16" height="8" rx="3"/><path class="l" d="M0-2V-26M-8-2L-14-22M8-2L14-22"/></g>`;
-const bubbles = (...list) => all(list, ([x, y, r]) => circ(x, y, r));
-const crescent = (x, y, r) => path(`M${x} ${y - r}A${r} ${r} 0 1 0 ${x + r * 0.75} ${y + r * 0.66}A${r * 0.8} ${r * 0.8} 0 1 1 ${x} ${y - r}Z`);
-const gull = (x, y) => line(`M${x - 10} ${y}q5-6 10 0q5-6 10 0`);
-const archWin = (x, y, w, h) => path(`M${x} ${y + h}V${y + w / 2}A${w / 2} ${w / 2} 0 0 1 ${x + w} ${y + w / 2}V${y + h}Z`);
-const pine = (x, y, s = 1) =>
-  `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="-14" width="10" height="16"/><polygon points="-26,-12 0,-46 26,-12"/><polygon points="-21,-34 0,-64 21,-34"/><polygon points="-15,-54 0,-80 15,-54"/></g>`;
-
-// Shared drawing helpers for the redrawn scenes (x-prefixed so they never clash with older helpers).
-const xF = (n) => Math.round(n * 10) / 10;
-const xT = (t) => (t ? ` transform="${t}"` : '');
-const xP = (d, t = '') => `<path d="${d}"${xT(t)}/>`;
-const xL = (d, t = '') => `<path class="l" d="${d}"${xT(t)}/>`;
-const xC = (x, y, r, c = '') => `<circle${c ? ` class="${c}"` : ''} cx="${xF(x)}" cy="${xF(y)}" r="${xF(r)}"/>`;
-const xE = (x, y, rx, ry, a = 0) => `<ellipse cx="${xF(x)}" cy="${xF(y)}" rx="${xF(rx)}" ry="${xF(ry)}"${xT(a && `rotate(${a} ${xF(x)} ${xF(y)})`)}/>`;
-const xR = (x, y, w, h, r = 0, t = '') => `<rect x="${xF(x)}" y="${xF(y)}" width="${xF(w)}" height="${xF(h)}"${r ? ` rx="${r}"` : ''}${xT(t)}/>`;
-const xG = (pts, t = '') => `<polygon points="${pts.map((p) => p.map(xF).join(',')).join(' ')}"${xT(t)}/>`;
-// Smooth Catmull-Rom curve through [x, y(, sharp)] points as path data; a third item of 1 makes a corner.
-const xCR = (pts, closed = true) => {
-  const n = pts.length, at = (i) => pts[closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i))], r = Math.round;
+// Fantasy colouring pages for ages 7-9. Helpers build the closed (colourable) shapes; the last
+// argument of each is the colour-by-number key (see pages/STYLE.md). Each `art` is plain inner SVG.
+const f = (v) => Math.round(v * 10) / 10;
+const P = (d, n) => `<path data-n="${n}" d="${d}"/>`;
+const C = (x, y, r, n) => `<circle data-n="${n}" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`;
+const E = (x, y, rx, ry, n, a = 0) =>
+  `<ellipse data-n="${n}" cx="${f(x)}" cy="${f(y)}" rx="${rx}" ry="${ry}"${a ? ` transform="rotate(${a} ${f(x)} ${f(y)})"` : ''}/>`;
+const R = (x, y, w, h, n, rx = 0) => `<rect data-n="${n}" x="${f(x)}" y="${f(y)}" width="${w}" height="${h}"${rx ? ` rx="${rx}"` : ''}/>`;
+const L = (d) => `<path class="l" d="${d}"/>`;
+const K = (x, y, r) => `<circle class="k" cx="${f(x)}" cy="${f(y)}" r="${r}"/>`;
+const pupil = (x, y, r) => `<circle class="k eye" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`;
+// Always-white version of a shape: not colourable, so it carries no key.
+const white = (shape) => shape.replace(/data-n="[^"]*"/g, 'class="w"');
+// Eye white with a googly pupil looking towards (dx, dy).
+const eye = (x, y, r, dx = 0, dy = 0) => white(C(x, y, r)) + pupil(x + dx, y + dy, r * 0.5);
+const G = (s, t) => `<g transform="${t}">${s}</g>`;
+const mirror = (s) => G(s, 'translate(400 0) scale(-1 1)');
+// Smooth closed outline through [x, y(, corner)] points.
+const B = (p, n) => {
+  const at = (i) => p[(i + p.length) % p.length];
   const tan = (i) => (at(i)[2] ? [0, 0] : [(at(i + 1)[0] - at(i - 1)[0]) / 6, (at(i + 1)[1] - at(i - 1)[1]) / 6]);
-  const end = closed ? n : n - 1, t0 = tan(0), t1 = tan(1), p0 = at(0), p1 = at(1);
-  let d = `M${r(p0[0])} ${r(p0[1])}C${r(p0[0] + t0[0])} ${r(p0[1] + t0[1])} ${r(p1[0] - t1[0])} ${r(p1[1] - t1[1])} ${r(p1[0])} ${r(p1[1])}`;
-  for (let i = 1; i < end; i++) {
-    const b = at(i + 1), tb = tan(i + 1);
-    d += `S${r(b[0] - tb[0])} ${r(b[1] - tb[1])} ${r(b[0])} ${r(b[1])}`;
+  let d = `M${f(p[0][0])} ${f(p[0][1])}`;
+  for (let i = 0; i < p.length; i++) {
+    const a = at(i), b = at(i + 1), s = tan(i), t = tan(i + 1);
+    d += `C${f(a[0] + s[0])} ${f(a[1] + s[1])} ${f(b[0] - t[0])} ${f(b[1] - t[1])} ${f(b[0])} ${f(b[1])}`;
   }
-  return closed ? `${d}Z` : d;
+  return P(`${d}Z`, n);
 };
-const xS = (pts, t = '') => xP(xCR(pts), t);
-// Point on a quadratic or cubic Bezier.
-const xBz = (p, t) => [0, 1].map((k) => (p.length === 3
-  ? (1 - t) ** 2 * p[0][k] + 2 * t * (1 - t) * p[1][k] + t * t * p[2][k]
-  : (1 - t) ** 3 * p[0][k] + 3 * (1 - t) ** 2 * t * p[1][k] + 3 * (1 - t) * t * t * p[2][k] + t ** 3 * p[3][k]));
-// Outline points of a ribbon round Bezier spine p with half-width w(t); notch>0 serrates the edges like a frond.
-const xRibPts = (p, w, n = 14, notch = 0) => {
-  const L = [], Rt = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, a = xBz(p, Math.max(0, t - 0.01)), b = xBz(p, Math.min(1, t + 0.01)), c = xBz(p, t);
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
-    const k = notch && i % 2 && i < n ? 1 - notch : 1, s = notch && i % 2 && i < n ? 1 : 0, ww = w(t) * k;
-    L.push([c[0] + nx * ww, c[1] + ny * ww, s]); Rt.unshift([c[0] - nx * ww, c[1] - ny * ww, s]);
-  }
-  return [...L, ...Rt.slice(1)];
-};
-const xRib = (p, w, n, notch) => xS(xRibPts(p, w, n, notch));
-// Bumpy cloud/bush outline round an ellipse.
-const xBump = (cx, cy, rx, ry, n, k = 0.35, a0 = 0) => {
-  const pt = (a) => [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    const a1 = a0 + (i * 2 * Math.PI) / n, a2 = a0 + ((i + 1) * 2 * Math.PI) / n, m = (a1 + a2) / 2;
-    const p1 = pt(a1), p2 = pt(a2), c = [cx + rx * (1 + k * 2) * Math.cos(m), cy + ry * (1 + k * 2) * Math.sin(m)];
-    d += `${i ? '' : `M${Math.round(p1[0])} ${Math.round(p1[1])}`}Q${Math.round(c[0])} ${Math.round(c[1])} ${Math.round(p2[0])} ${Math.round(p2[1])}`;
-  }
-  return xP(`${d}Z`);
-};
+const star = (x, y, r, n) => P(`${Array.from({ length: 10 }, (_, i) => {
+  const a = -Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r * 0.48 : r;
+  return `${i ? 'L' : 'M'}${f(x + d * Math.cos(a))} ${f(y + d * Math.sin(a))}`;
+}).join('')}Z`, n);
+const cloud = (x, y, n, s = 1) =>
+  G(P('M-40 12Q-50-6-28-9Q-24-30 0-24Q18-38 30-18Q50-16 44 12Z', n), `translate(${x} ${y}) scale(${s})`);
+const moon = (x, y, r, n) => P(`M${x} ${y - r}A${r} ${r} 0 1 0 ${x + r * 0.9} ${y + r * 0.45}A${r * 0.78} ${r * 0.78} 0 0 1 ${x} ${y - r}Z`, n);
+const flower = (x, y, n, r = 8) =>
+  L(`M${x} ${y}V${y + r * 4}`) + P(`M${x} ${y - r}${[0, 1, 2, 3, 4].map((i) => {
+    const at = (a, k) => `${f(x + r * k * Math.sin(a))} ${f(y - r * k * Math.cos(a))}`;
+    return `C${at(i * 1.2566 - 0.1, 2.3)} ${at((i + 1) * 1.2566 + 0.1, 2.3)} ${at((i + 1) * 1.2566, 1)}`;
+  }).join('')}Z`, n) + C(x, y, Math.max(r * 0.75, 6), 3);
+const ground = (y, n, lift = 22) => P(`M-20 ${y}Q100 ${y - lift} 200 ${y}T420 ${y}V420H-20Z`, n);
+const wave = (y, n, x0 = -40) => P(`M${x0} ${y}q20-12 40 0${'t40 0'.repeat(12)}V420H${x0}Z`, n);
+const heart = (x, y, s, n) =>
+  P(`M${x} ${y + s}C${x - s * 2} ${y - s * 0.2} ${x - s * 0.8} ${y - s * 1.5} ${x} ${y - s * 0.4}C${x + s * 0.8} ${y - s * 1.5} ${x + s * 2} ${y - s * 0.2} ${x} ${y + s}Z`, n);
 
-// ---------- Dragon ----------
-// Point and outward normal at float index s along a closed xCR outline (drawn in the order head→back→tail).
-const xOn = (pts, s) => {
-  const n = pts.length, at = (k) => pts[((k % n) + n) % n], i = Math.floor(s);
-  const tan = (k) => (at(k)[2] ? [0, 0] : [(at(k + 1)[0] - at(k - 1)[0]) / 6, (at(k + 1)[1] - at(k - 1)[1]) / 6]);
-  const a = at(i), b = at(i + 1), ta = tan(i), tb = tan(i + 1), bz = [a, [a[0] + ta[0], a[1] + ta[1]], [b[0] - tb[0], b[1] - tb[1]], b];
-  const t = s - i, p = xBz(bz, t), q = xBz(bz, Math.min(1, t + 0.01)), o = xBz(bz, Math.max(0, t - 0.01));
-  const l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1, tx = (q[0] - o[0]) / l, ty = (q[1] - o[1]) / l;
-  return { p, t: [tx, ty], n: [ty, -tx] };
-};
-const dBody = [
-  [390, 104], [376, 82], [350, 66], [322, 68], [300, 86], [284, 114], [264, 142], [242, 170], [216, 192], [186, 204], [152, 210], [122, 222],
-  [98, 242], [70, 272], [50, 308], [54, 344], [80, 366], [126, 376], [172, 372], [204, 362, 1], [172, 356], [132, 358], [102, 348], [82, 330],
-  [80, 304], [98, 282], [124, 270], [150, 288], [190, 298, 1], [232, 292], [264, 276], [286, 250], [296, 222], [302, 196], [314, 174], [330, 154, 1],
-  [348, 142], [370, 136], [388, 124],
-];
-const dSpike = (s, h) => {
-  const { p, t, n } = xOn(dBody, s), bw = h * 0.55, P = (u, v) => `${xF(p[0] + t[0] * u - n[0] * v)} ${xF(p[1] + t[1] * u - n[1] * v)}`;
-  return xP(`M${P(-bw, -5)}Q${P(-bw * 0.6, h * 0.7)} ${P(h * 0.45, h)}Q${P(bw * 0.4, h * 0.4)} ${P(bw, -5)}Z`);
-};
-// Belly plates: a band hugging the underside from hind leg to throat, split by plate lines.
-const dBand = (() => {
-  const s0 = 28, s1 = 35, w = (u) => 13 + 9 * Math.sin(Math.PI * u), out = [], inn = [], cuts = [];
-  for (let s = s0; s <= s1 + 1e-6; s += 0.25) {
-    const { p, n } = xOn(dBody, s), k = w((s - s0) / (s1 - s0));
-    out.push([Math.round(p[0]), Math.round(p[1])]); inn.unshift([Math.round(p[0] + n[0] * k), Math.round(p[1] + n[1] * k)]);
-  }
-  for (let s = s0 + 0.75; s < s1; s += 0.75) {
-    const { p, n } = xOn(dBody, s), k = w((s - s0) / (s1 - s0));
-    cuts.push(`M${xF(p[0])} ${xF(p[1])}L${xF(p[0] + n[0] * k)} ${xF(p[1] + n[1] * k)}`);
-  }
-  out[0][2] = 1; out[out.length - 1][2] = 1; inn[0][2] = 1; inn[inn.length - 1][2] = 1;
-  return xS([...out, ...inn]) + xL(cuts.join(''));
-})();
-// Bat wing growing from the shoulder: an arm bone to the wrist, four curved finger bones, scalloped panels.
-const dWr = [172, 100], dSh = [204, 214], dArm = [dSh, [240, 160], [206, 116], dWr];
-const dFing = [[[162, 50], [130, 14]], [[118, 48], [58, 34]], [[92, 80], [18, 100]], [[92, 122], [30, 172]]];
-const dQ = (c, p) => `Q${c[0]} ${c[1]} ${p[0]} ${p[1]}`;
-const dScal = (a, b, k = 0.36) => [Math.round((a[0] + b[0]) / 2 + (dWr[0] - (a[0] + b[0]) / 2) * k), Math.round((a[1] + b[1]) / 2 + (dWr[1] - (a[1] + b[1]) / 2) * k)];
-const dAttach = [130, 226];
-const dWing = [
-  ...dFing.slice(0, 3).map(([c, t], i) => { const [c2, t2] = dFing[i + 1]; return xP(`M${dWr[0]} ${dWr[1]}${dQ(c, t)}${dQ(dScal(t, t2), t2)}${dQ(c2, dWr)}Z`); }),
-  xP(`M${dWr[0]} ${dWr[1]}${dQ(...dFing[3])}${dQ(dScal(dFing[3][1], dAttach, 0.4), dAttach)}L${dSh[0]} ${dSh[1]}C206 116 240 160 ${dWr[0]} ${dWr[1]}Z`),
-  ...dFing.map(([c, t]) => xRib([dWr, c, t], (u) => 4.5 - 3 * u, 10)),
-  xRib(dArm, (u) => 11 - 5 * u, 12),
-  xP('M170 94L160 74L180 88Z'),
-].join('');
-// Scalloped row of scales a little inside the spine, from s0 to s1 along the outline.
-const dScaleRow = (s0, s1, inset) => {
-  const P = (s) => { const { p, n } = xOn(dBody, s); return [xF(p[0] + n[0] * inset), xF(p[1] + n[1] * inset)]; };
-  let d = `M${P(s0).join(' ')}`;
-  for (let s = s0; s < s1 - 1e-6; s += 0.5) { const m = xOn(dBody, s + 0.25), c = P(s + 0.25), e = P(s + 0.5); d += `Q${xF(c[0] + m.n[0] * 7)} ${xF(c[1] + m.n[1] * 7)} ${e.join(' ')}`; }
-  return xL(d);
-};
-const dLeg = (pts, claws) => xS(pts) + all(claws, ([x, y]) => xP(`M${x} ${y - 4}L${x + 9} ${y + 1}L${x} ${y + 4}Z`).replace('<path', '<path class="k"'));
+// ---------- Dragon: blowing an enormous bubble-gum bubble ----------
+const dWing = P('M148 196Q120 110 24 92Q46 124 30 152Q62 146 66 188Q98 178 106 222Q126 216 152 240Z', 2) +
+  L('M148 196Q96 130 30 100M148 200Q104 156 64 184M150 208Q126 186 106 218') + P('M30 94L16 74L42 88Z', 10);
+const dFoot = P('M112 356Q106 326 142 322Q178 326 176 356Q174 372 144 372Q114 372 112 356Z', 4) +
+  E(128, 362, 8, 9, 3) + E(147, 364, 8, 9, 3) + E(166, 361, 8, 9, 3);
+const dHorn = B([[150, 76, 1], [124, 50], [118, 18, 1], [146, 34], [176, 62, 1]], 2) + L('M126 46l16-10M135 62l20-12');
+const dEar = B([[126, 108, 1], [84, 86, 1], [96, 112], [78, 130, 1], [106, 130], [100, 154, 1], [134, 140, 1]], 2);
 const dragon = [
-  xC(372, 34, 18),
-  xS([[262, 292, 1], [340, 172, 1], [354, 162, 1], [370, 176, 1], [440, 292, 1]]), xS([[340, 172, 1], [354, 162, 1], [370, 176, 1], [362, 182], [352, 176], [344, 186]]),
-  xS([[330, 292, 1], [400, 206, 1], [430, 292, 1]]),
-  xP('M-20 292Q100 280 200 292T420 290V420H-20Z'),
-  '<g transform="translate(4 32) scale(0.88)">',
-  dLeg([[184, 282], [214, 278], [230, 300], [224, 322], [236, 334], [244, 346, 1], [200, 346, 1], [200, 326], [194, 304]], [[244, 341]]),
-  dLeg([[288, 240], [310, 250], [318, 278], [310, 304], [320, 328], [334, 336], [336, 346, 1], [296, 346, 1], [296, 322], [288, 292]], [[336, 341]]),
-  dWing,
-  xRib([[316, 80], [296, 48], [264, 46]], (u) => 9.5 - 8 * u, 8), xRib([[334, 72], [322, 36], [292, 22]], (u) => 9.5 - 8 * u, 8),
-  xP('M306 92Q280 76 266 88Q282 104 304 110Z'),
-  ...[4.5, 5.3, 6.1, 6.9, 7.7, 8.5, 9.4, 10.3, 11.2, 12.1, 13, 13.9].map((s, i) => dSpike(s, 21 - i * 0.7)),
-  xS(dBody), dBand, dScaleRow(5, 13, 12), xP('M198 362L190 350Q212 342 226 362Q212 382 190 374Z'),
-  dLeg([[110, 262], [118, 232], [150, 218], [184, 230], [196, 258], [190, 284], [174, 302], [168, 318], [184, 326], [204, 328], [216, 336], [216, 346, 1], [152, 346, 1], [148, 330], [144, 314], [132, 300], [118, 286]], [[216, 341], [202, 341], [188, 341]]),
-  dLeg([[236, 238], [264, 230], [286, 246], [284, 272], [272, 294], [272, 316], [288, 326], [304, 332], [306, 346, 1], [250, 346, 1], [250, 330], [254, 314], [248, 294], [236, 276], [228, 256]], [[306, 341], [292, 341], [278, 341]]),
-  xL('M188 346q0-8-6-12M202 346q0-8-6-12M278 346q0-8-6-12M292 346q0-8-6-12M180 256q-4 22-20 34M262 252q-6 18-22 26'),
-  xC(340, 94, 10), xC(342, 95, 6, 'k'), xE(378, 97, 3, 2, -30).replace('<ellipse', '<ellipse class="k"'),
-  xL('M326 80q13-9 28 0M388 120q-14 6-30 2q-6 0-10-6'),
-  '</g>',
-  xS([[256, 420, 1], [280, 372], [310, 346], [352, 328], [396, 326], [420, 336], [420, 420, 1]]),
-  ...[[336, 346], [362, 340], [388, 345], [300, 362], [324, 361], [350, 358], [374, 362], [398, 358]].map(([x, y]) => xE(x, y, 11, 6)),
-  xG([[310, 348], [318, 334], [326, 348], [318, 358]]),
-  xP('M352 330L348 304L362 318L372 300L382 318L396 304L392 330Q372 336 352 330Z'), xC(372, 322, 3.5, 'k'),
+  C(352, 48, 26, 3), cloud(58, 46, 5, 0.9), ground(330, 4),
+  dWing, mirror(dWing),
+  B([[238, 330], [296, 340], [346, 318], [352, 284], [334, 262], [356, 256], [382, 292], [374, 340], [330, 374], [262, 376], [230, 362]], 4),
+  P('M340 270Q318 250 322 222Q340 236 352 232Q370 242 382 222Q392 256 362 274Z', 1),
+  B([[200, 176], [252, 196], [278, 250], [286, 314], [262, 354], [200, 366], [138, 354], [114, 314], [122, 250], [148, 196]], 4),
+  B([[200, 206], [238, 224], [250, 276], [240, 334], [200, 352], [160, 334], [150, 276], [162, 224]], 3),
+  L('M160 250q40 12 80 0M153 280q47 12 94 0M155 310q45 14 90 0'),
+  dFoot, mirror(dFoot),
+  B([[146, 232], [120, 252], [106, 290], [118, 306], [136, 302], [148, 280], [166, 262]], 4),
+  mirror(B([[146, 232], [120, 252], [106, 290], [118, 306], [136, 302], [148, 280], [166, 262]], 4)),
+  L('M112 296l2 10M122 298l4 10M288 296l-2 10M278 298l-4 10'),
+  dHorn, mirror(dHorn), dEar, mirror(dEar),
+  B([[200, 52], [258, 66], [286, 112], [284, 150], [262, 188], [200, 204], [138, 188], [116, 150], [114, 112], [142, 66]], 4),
+  P('M184 56Q188 34 200 24Q212 34 216 56Q200 62 184 56Z', 1),
+  eye(164, 108, 22, 5, 5), eye(236, 108, 22, -5, 5),
+  L('M144 78q18-12 36-2M220 76q18-10 36 2'),
+  E(200, 160, 52, 34, 4), K(182, 146, 5), K(218, 146, 5),
+  E(138, 142, 11, 8, 8), E(262, 142, 11, 8, 8),
+  P('M222 171Q248 176 274 182L268 200Q246 186 222 186Z', 8), C(296, 197, 30, 8), white(E(284, 186, 5, 9, 0, 40)),
+  E(220, 178, 10, 9, 1), L('M180 176q12 8 26 4'),
+  flower(48, 344, 8), flower(358, 376, 1, 7), star(112, 34, 12, 3), star(292, 26, 13, 3),
 ].join('');
 
-// ---------- Unicorn ----------
-const rainbow = (cx, cy, radii) => radii.slice(1).map((r, i) => {
-  const R = radii[i];
-  return path(`M${cx - R} ${cy}A${R} ${R} 0 0 1 ${cx + R} ${cy}H${cx + r}A${r} ${r} 0 0 0 ${cx - r} ${cy}Z`);
-}).join('');
-// Head, arched neck and body as one outline (facing left), drawn nose → crest → back → rump → belly → chin.
-const uBody = [
-  [82, 168], [88, 148], [106, 126], [132, 104], [154, 98], [174, 116], [190, 148], [204, 178], [232, 190], [266, 186], [298, 184],
-  [320, 198], [330, 224], [320, 252], [296, 270], [252, 280], [204, 280], [174, 268], [162, 244], [160, 218], [158, 200],
-  [154, 192], [132, 188], [110, 192], [92, 190], [82, 180],
-];
-// Tapered lock along a cubic spine: flat root (hidden under the mane band), pointed tip.
-const uLock = (p, w) => xRib(p, (u) => w * (1 - u ** 1.8) + 0.6, 14);
-// Spiral horn: base centre b, tip t, base width w, split into slanted bands.
-const uHorn = (b, t, w, cuts) => {
-  const ax = t[0] - b[0], ay = t[1] - b[1], nx = -ay / Math.hypot(ax, ay), ny = ax / Math.hypot(ax, ay);
-  const at = (u, side) => { const r = (w / 2) * (1 - u); return [xF(b[0] + ax * u + nx * r * side), xF(b[1] + ay * u + ny * r * side)]; };
-  const edges = [[0, 0], ...cuts.map((u) => [u, u + 0.07]), [1, 1]];
-  return edges.slice(1).map(([u, v], i) => {
-    const [u0, v0] = edges[i], A = at(u0, 1), B = at(u, 1), C = at(v, -1), D = at(v0, -1);
-    return i === edges.length - 2 ? xP(`M${A}L${B}L${D}Z`) : xP(`M${A}L${B}L${C}L${D}Z`);
-  }).join('');
-};
-const uHoof = (x, y, a = 0) => xP(`M${x - 9} ${y}L${x + 10} ${y}Q${x + 13} ${y + 6} ${x + 12} ${y + 13}Q${x} ${y + 16} ${x - 15} ${y + 13}Q${x - 14} ${y + 5} ${x - 9} ${y}Z`, a ? `rotate(${a} ${x} ${y})` : '');
+// ---------- Unicorn: doughnuts stuck on the horn ----------
+const uLeg = B([[150, 270], [178, 274], [180, 330], [182, 356, 1], [146, 356, 1], [150, 322], [142, 292]], 8) +
+  P('M145 348H183L187 370Q164 378 141 370Z', 7);
+const uEar = B([[146, 136, 1], [118, 110], [112, 74, 1], [146, 88], [170, 120, 1]], 8) + P('M146 122Q126 108 122 88Q142 98 156 116Z', 3);
+const donut = (x, y, rx, n, icing) =>
+  E(x, y, rx, 15, n, -6) + E(x, y - 3, rx - 8, 8, icing, -6) + L(`M${x - rx + 16} ${y - 6}l5 2M${x + rx - 22} ${y - 9}l5-2M${x - 4} ${y - 8}l2 4`);
 const unicorn = [
-  rainbow(200, 300, [186, 170, 154, 138, 122, 106]),
-  xP('M-20 300Q200 286 420 300V420H-20Z'),
-  xBump(54, 282, 44, 22, 7, 0.4), xBump(348, 282, 44, 22, 7, 0.4),
-  // far legs
-  xS([[194, 250], [224, 250], [221, 284], [219, 300], [216, 316], [218, 332], [220, 340, 1], [202, 340, 1], [203, 332], [202, 316], [200, 300], [196, 284]]), uHoof(211, 338),
-  xS([[248, 246], [278, 254], [276, 286], [270, 302], [266, 318], [268, 332], [270, 340, 1], [252, 340, 1], [253, 332], [252, 318], [250, 302], [249, 284]]), uHoof(261, 338),
-  // tail locks
-  uLock([[318, 200], [370, 196], [334, 272], [372, 318]], 12), uLock([[320, 204], [384, 200], [384, 250], [394, 284]], 10),
-  uLock([[322, 210], [350, 240], [318, 290], [336, 326]], 11),
-  // ears and horn behind the head outline
-  '<g transform="translate(26 20)">',
-  xS([[132, 86, 1], [134, 66], [148, 46, 1], [152, 70], [150, 94, 1]]), xS([[112, 88, 1], [114, 66], [126, 44, 1], [136, 64], [138, 84, 1]]),
-  uHorn([104, 88], [72, 18], 20, [0.24, 0.46, 0.66]),
-  '</g>',
-  xS(uBody),
-  // near legs: prancing front leg (forearm reaches forward from the shoulder, knee bends, hoof folds back under), standing hind leg
-  xS([[160, 232], [184, 228], [204, 242], [200, 262], [184, 272], [164, 274], [152, 278], [154, 292], [158, 310, 1], [142, 314, 1], [139, 298], [132, 278], [130, 264], [138, 254], [150, 246]]),
-  uHoof(144, 310, -70),
-  xS([[272, 226], [318, 228], [328, 254], [314, 282], [306, 302], [302, 320], [304, 334], [306, 342, 1], [288, 342, 1], [290, 334], [289, 320], [288, 304], [282, 286], [266, 266]]), uHoof(297, 340),
-  // mane locks fly back from the crest, then the mane band covers their roots
-  uLock([[198, 176], [230, 170], [206, 222], [246, 230]], 10), uLock([[188, 156], [228, 140], [210, 204], [258, 198]], 12),
-  uLock([[178, 136], [224, 112], [208, 178], [258, 166]], 13), uLock([[166, 118], [212, 90], [198, 158], [250, 140]], 13),
-  uLock([[154, 104], [196, 72], [190, 130], [232, 112]], 12),
-  xRib([[150, 100], [194, 120], [206, 180]], (u) => 9 - 2 * u, 12),
-  // face
-  '<g transform="translate(26 20)">',
-  uLock([[124, 82], [104, 70], [116, 108], [92, 112]], 9),
-  xE(106, 114, 10, 12), xE(104, 116, 6.5, 8).replace('<ellipse', '<ellipse class="k"'), xE(90, 146, 9, 6),
-  xL('M98 104l-7-6M103 101l-3-9M110 101l2-9M64 138q-5 4 0 8M60 160q8 4 16-2M142 130q6 14-2 30'),
-  '</g>',
-  xL('M300 250q-12 4-18 18M168 248q14 4 26 18'),
-  // flowers
-  flower(36, 318, 9), flower(372, 326, 9),
+  [[76, 1], [60, 2], [44, 3], [28, 5]].map(([r, n]) => P(`M${84 - r} 100A${r} ${r} 0 0 1 ${84 + r} 100Z`, n)).join(''),
+  cloud(32, 104, 5, 0.75), cloud(134, 104, 5, 0.75), cloud(342, 66, 5, 0.9),
+  ground(322, 4),
+  // tail
+  B([[252, 320], [296, 322], [322, 288], [306, 252], [330, 226], [368, 240], [384, 286], [366, 338], [318, 366], [266, 360]], 7),
+  B([[262, 330], [308, 330], [340, 290], [332, 254], [356, 262], [362, 294], [340, 332], [304, 348], [266, 346]], 5),
+  // haunches and chest
+  B([[118, 300], [150, 280], [150, 350], [112, 362], [100, 336]], 8), mirror(B([[118, 300], [150, 280], [150, 350], [112, 362], [100, 336]], 8)),
+  B([[160, 210], [240, 210], [260, 262], [270, 330], [240, 354], [160, 354], [130, 330], [140, 262]], 8),
+  uLeg, mirror(uLeg),
+  // mane behind the head
+  B([[160, 116], [112, 126], [90, 170], [98, 210], [70, 244], [74, 290], [100, 300], [96, 276], [118, 262], [148, 246], [156, 180]], 7),
+  B([[240, 116], [288, 126], [310, 170], [302, 212], [334, 244], [328, 282], [304, 292], [306, 264], [282, 256], [252, 246], [244, 180]], 7),
+  B([[126, 150], [106, 176], [116, 210], [94, 246], [100, 262], [128, 240], [146, 210], [144, 170]], 5),
+  mirror(B([[126, 150], [106, 176], [116, 210], [94, 246], [100, 262], [128, 240], [146, 210], [144, 170]], 5)),
+  uEar, mirror(uEar),
+  B([[200, 106], [256, 124], [276, 172], [262, 224], [252, 262], [200, 282], [148, 262], [138, 224], [124, 172], [144, 124]], 8),
+  E(200, 248, 56, 34, 8), E(182, 236, 5, 8, 10, 20), E(218, 236, 5, 8, 10, -20),
+  L('M168 254q32 24 64 0'), P('M188 266Q188 292 202 292Q216 290 212 265Q200 270 188 266Z', 1), L('M200 270v12'),
+  eye(167, 178, 19, 5, -7), eye(233, 178, 19, -5, -7),
+  L('M148 164l-10-6M154 154l-6-10M252 164l10-6M246 154l6-10'),
+  E(142, 212, 11, 8, 1), E(258, 212, 11, 8, 1),
+  // horn threaded with doughnuts
+  P('M180 130L197 14Q200 8 203 14L220 130Q200 140 180 130Z', 3), 
+  L('M190 70l20-7M194 44l13-5'), donut(200, 104, 31, 9, 1),
+  // forelock
+  B([[174, 118], [134, 130], [128, 162, 1], [154, 148], [160, 164, 1], [182, 140], [200, 126]], 5),
+  B([[226, 118], [266, 130], [272, 162, 1], [246, 148], [240, 164, 1], [218, 140], [200, 126]], 7),
+  flower(42, 340, 1), flower(358, 370, 2, 7), heart(350, 150, 13, 1), heart(58, 168, 11, 8), star(284, 36, 12, 3),
 ].join('');
 
-// ---------- Mermaid ----------
-const mTail = [[190, 210], [172, 316], [282, 338], [318, 248]];
-const mAt = (t, s) => {
-  const c = xBz(mTail, t), d = xBz(mTail, Math.min(1, t + 0.01)), e = xBz(mTail, Math.max(0, t - 0.01)), l = Math.hypot(d[0] - e[0], d[1] - e[1]), w = 24 - 18 * t;
-  return [c[0] - (s * w * (d[1] - e[1])) / l, c[1] + (s * w * (d[0] - e[0])) / l];
-};
-const mScales = xL(Array.from({ length: 7 }, (_, r) => (r % 2 ? [-0.3, 0.3] : [-0.6, 0, 0.6]).map((s) => {
-  const t = 0.1 + r * 0.11, a = mAt(t, s - 0.28), b = mAt(t + 0.05, s - 0.28), c = mAt(t + 0.05, s + 0.28), e = mAt(t, s + 0.28), k = Math.round;
-  return `M${k(a[0])} ${k(a[1])}C${k(b[0])} ${k(b[1])} ${k(c[0])} ${k(c[1])} ${k(e[0])} ${k(e[1])}`;
-}).join('')).join(''));
-const mermaid = [
-  bubbles([292, 92, 7], [304, 68, 6], [96, 196, 7], [84, 174, 6]),
-  fish(70, 110), fish(334, 160, 0.9, true),
-  xS([[-20, 420, 1], [-20, 346], [100, 334], [200, 342], [300, 332], [420, 344], [420, 420, 1]]),
-  weed(26, 350), weed(384, 352, 0.9),
-  xS([[40, 350, 1], [42, 300], [28, 268], [36, 262], [50, 292], [54, 250], [64, 250], [62, 296], [76, 272], [86, 278], [70, 312], [70, 350, 1]]),
-  xS([[324, 350, 1], [310, 318], [316, 292], [342, 280], [368, 294], [372, 320], [356, 350, 1]]), xL('M340 350L326 300M340 350L342 284M340 350L358 292M340 350L366 312'),
-  xS([[104, 352, 1], [110, 314], [138, 290], [190, 282], [250, 286], [288, 304], [300, 352, 1]]), xL('M124 330q14-10 30-4'),
-  xS([[230, 352, 1], [236, 330], [260, 322], [282, 330], [288, 352, 1]]),
-  xS([[150, 96], [160, 70], [190, 60], [222, 70], [232, 100], [236, 140], [248, 168], [242, 196], [224, 210], [230, 180], [220, 150], [160, 150], [150, 180], [154, 210], [134, 196], [130, 166], [144, 136]]),
-  xS([[148, 120], [142, 150], [134, 178], [138, 206], [126, 186], [128, 156], [138, 126]]),
-  xS([[230, 124], [240, 152], [252, 178], [250, 208], [240, 186], [232, 162], [224, 142]]),
-  xR(183, 128, 14, 22, 4),
-  xRib([[168, 156], [146, 176], [150, 214], [170, 230]], (u) => 8 - 2 * u, 8),
-  xS([[...mAt(0, 1), 1], ...[0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => mAt(t, 1)), [...mAt(1, 1), 1], [...mAt(1, -1), 1], ...[0.9, 0.75, 0.6, 0.45, 0.3, 0.15].map((t) => mAt(t, -1)), [...mAt(0, -1), 1]]),
-  mScales,
-  xS([[314, 254, 1], [292, 228], [280, 192], [302, 200], [322, 222], [340, 202], [372, 196], [358, 228], [328, 260, 1]]), xL('M314 250L292 210M318 246L314 214M324 250L346 214M326 254L360 214'),
-  xS([[160, 160], [172, 148, 1], [208, 148, 1], [220, 160], [214, 184], [210, 210, 1], [170, 210, 1], [166, 184]]),
-  xP('M166 204Q164 214 170 220Q176 226 182 218Q186 228 192 220Q196 228 202 218Q206 226 212 220Q218 212 214 204Z'),
-  xRib([[212, 156], [236, 156], [246, 136], [244, 112]], (u) => 8 - 2 * u, 8),
-  xP('M240 120L236 104Q227 97 230 92Q234 89 239 97L239 84Q241 79 244 84L244 96L245 80Q248 76 251 80L250 96L252 82Q255 78 257 83L255 98L258 89Q261 86 263 90L259 108Q257 120 248 122Z'),
-  xS([[170, 172], [174, 166, 1], [206, 166, 1], [210, 172], [206, 180, 1], [174, 180, 1]]),
-  xP('M168 172Q166 156 180 154Q194 156 192 172Q180 178 168 172Z'), xP('M188 172Q186 156 200 154Q214 156 212 172Q200 178 188 172Z'),
-  xL('M180 174V158M174 172l-3-12M186 172l3-12M200 174V158M194 172l-3-12M206 172l3-12M172 150l2 6M208 150l-2 6'),
-  xC(190, 108, 25),
-  xP('M164 104C162 80 176 70 190 70C206 70 220 80 216 104C212 94 206 90 202 96C198 88 192 86 188 94C184 86 176 88 176 96C172 90 166 94 164 104Z'),
-  star(214, 78, 10),
-  eye(180, 109, 5.5), eye(200, 109, 5.5), xL('M174 105l-3-3M206 105l3-3M183 122q7 6 14 0M190 114v3M168 118q4 2 7 0M205 118q4 2 7 0'),
-  star(196, 358, 14, 6.5), shell(64, 362, 0.85), shell(330, 362, 0.8),
-].join('');
-
-// ---------- Pirate Ship ----------
-const sail = (cx, top, w, h) => path(`M${cx - w / 2} ${top}Q${cx} ${top + 8} ${cx + w / 2} ${top}L${cx + w / 2 + 4} ${top + h}Q${cx} ${top + h + 14} ${cx - w / 2 - 4} ${top + h}Z`) + rect(cx - w / 2 - 6, top - 5, w + 12, 5, 2);
-const hullPlanks = Array.from({ length: 4 }, (_, i) => {
-  const y0 = 230 + i * 17, y1 = y0 + 17, xl = (y) => 60 + ((y - 230) * 24) / 68, xr = (y) => 345 - ((y - 230) * 17) / 68;
-  return poly([[xl(y0), y0], [xr(y0), y0], [xr(y1), y1], [xl(y1), y1]]);
+// ---------- Mermaid: a crab tickles her tail ----------
+// Tail edges as cubic curves [from, control, control, to], waist to fin. Every row of scales is the
+// rest of the tail beyond a scalloped edge, so the rows share the outline and leave no gaps.
+const tailOuter = [
+  [[162, 224], [156, 242], [156, 260], [165, 278]], [[165, 278], [172, 296], [184, 310], [200, 320]],
+  [[200, 320], [218, 332], [240, 336], [262, 334]], [[262, 334], [286, 332], [304, 322], [315, 306]],
+  [[315, 306], [330, 288], [340, 268], [338, 250]],
+];
+const tailInner = [
+  [[220, 224], [220, 240], [224, 254], [232, 262]], [[232, 262], [236, 270], [240, 276], [247, 280]],
+  [[247, 280], [256, 286], [264, 288], [272, 287]], [[272, 287], [283, 285], [292, 281], [297, 273]],
+  [[297, 273], [304, 264], [310, 254], [316, 248]],
+];
+const curve = (c) => `C${c.slice(1).map((q) => q.join(' ')).join(' ')}`;
+// Scallops from a to b, bulging towards the fin.
+const scallops = ([ax, ay], [bx, by], count) => Array.from({ length: count }, (_, i) => {
+  const dx = (bx - ax) / count, dy = (by - ay) / count;
+  return `Q${f(ax + dx * (i + 0.5) - dy * 0.8)} ${f(ay + dy * (i + 0.5) + dx * 0.8)} ${f(ax + dx * (i + 1))} ${f(ay + dy * (i + 1))}`;
 }).join('');
-const pirateShip = `${circ(60, 60, 24)}${cloud(300, 52)}${cloud(175, 32, 0.7)}${gull(330, 110)}${gull(360, 128)}${gull(40, 130)}
-${wave(232, 6)}
-${rect(120, 70, 8, 160)}${rect(200, 22, 8, 210)}${rect(280, 110, 7, 90)}
-${path('M208 24Q224 18 240 26Q228 32 240 40Q224 34 208 38Z')}${path('M128 72Q140 70 150 76Q140 80 128 80Z')}
-${path('M190 42L218 42L214 56L194 56Z')}
-${sail(124, 92, 64, 42)}${sail(124, 148, 76, 50)}${sail(204, 70, 80, 52)}${sail(204, 134, 94, 60)}${sail(284, 128, 56, 46)}
-${star(204, 162, 13, 6)}
-${poly([[116, 80], [36, 200], [116, 204]])}
-${poly([[70, 226], [22, 196], [26, 190], [74, 218]])}
-${path('M262 230L264 192L352 186L350 230Z')}${rect(276, 200, 14, 14, 2)}${rect(298, 199, 14, 14, 2)}${circ(334, 208, 10)}${circ(334, 208, 4.5, 'k')}
-${rect(56, 222, 294, 10, 3)}
-${hullPlanks}
-${all([110, 150, 190, 230, 270], (x) => circ(x, 255, 6.5))}
-${line('M78 232V258')}${path('M76 258h5v20q9-2 11-9l4 2q-4 15-17 15q-13 0-17-15l4-2q2 7 10 9Z')}${circ(78.5, 253, 5.5)}
-${wave(286, 8)}${wave(326, 8, -20)}${wave(362, 8)}`;
-
-// ---------- Treasure Chest ----------
-const frond = (x, y, a, len) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0 0Q${len / 2} -30 ${len} 10Q${len / 2} 4 0 0Z"/>`;
-const treasureChest = `${path('M-20 168H420V250H-20Z')}${line('M30 190q10-5 20 0M250 200q10-5 20 0M330 182q10-5 20 0M150 222q10-5 20 0')}
-${circ(330, 70, 26)}${cloud(120, 55)}${cloud(250, 100, 0.6)}
-${path('M-20 250Q100 236 200 250T420 248V420H-20Z')}
-${bands([[56, 338, 22], [59, 304, 20], [62, 270, 18], [66, 236, 17], [70, 202, 15], [74, 168, 14], [77, 150, 13]])}
-${frond(80, 128, 200, 70)}${frond(80, 128, 160, 72)}${frond(80, 128, -30, 72)}${frond(80, 128, 10, 75)}${frond(80, 128, -100, 50)}
-${circ(72, 138, 7)}${circ(86, 140, 7)}${circ(79, 147, 7)}
-${path('M140 210L150 128Q225 94 300 128L310 210Z')}${poly([[166, 210], [174, 118], [188, 113], [181, 210]])}${poly([[262, 113], [276, 118], [284, 210], [269, 210]])}
-${path('M134 230Q140 186 180 184Q220 162 262 182Q300 182 308 230Z')}
-${poly([[195, 184], [192, 154], [204, 168], [214, 146], [224, 168], [236, 154], [233, 184]])}${circ(214, 176, 4, 'k')}${circ(200, 178, 3, 'k')}${circ(228, 178, 3, 'k')}
-${all([[160, 200], [178, 190], [248, 190], [270, 196], [292, 214], [150, 218], [196, 204], [228, 202], [260, 212]], ([x, y]) => circ(x, y, 8))}
-${poly([[176, 208], [184, 198], [192, 208], [184, 220]])}${poly([[240, 210], [248, 200], [256, 210], [248, 222]])}
-${rect(130, 222, 162, 12, 4)}
-${rect(135, 234, 155, 28)}${rect(135, 262, 155, 28)}${rect(135, 290, 155, 30)}
-${poly([[290, 234], [320, 214], [320, 300], [290, 320]])}${poly([[300, 228], [310, 221], [310, 307], [300, 313]])}
-${rect(156, 230, 14, 90)}${rect(255, 230, 14, 90)}
-${path('M200 238H226V262Q213 274 200 262Z')}${path('M211 248a3 3 0 1 1 4 0l2 9h-8Z', 'k')}
-${all([[151, 230], [161, 242], [175, 249], [189, 245], [198, 234]], ([x, y]) => circ(x, y, 6))}
-${all([[110, 336], [140, 350], [250, 340], [280, 356], [205, 356]], ([x, y]) => ell(x, y, 11, 6))}
-${ell(330, 356, 13, 6)}${ell(330, 349, 13, 6)}${ell(330, 342, 13, 6)}${poly([[300, 362], [308, 352], [316, 362], [308, 372]])}
-<g transform="rotate(20 360 300)">${rect(356, 230, 8, 70, 3)}${path('M346 296H374V318Q360 336 346 318Z')}${rect(350, 222, 20, 10, 4)}</g>
-${rect(30, 360, 60, 24)}${circ(30, 372, 12)}${circ(90, 372, 12)}${line('M42 370l10 6l8-8l12 6M62 380l4-4m0 4l-4-4')}`;
-
-// ---------- Wizard Castle ----------
-const stones = (list) => all(list, ([x, y]) => rect(x, y, 18, 9, 2));
-const wizardCastle = `${crescent(330, 50, 26)}${all([[60, 40, 9], [120, 80, 9], [260, 30, 9], [376, 106, 9], [40, 130, 9]], ([x, y, r]) => star(x, y, r))}
-${cloud(90, 175, 0.8)}${path('M330 150q8-8 14 0q6-8 14 0q-8 4-14 10q-6-6-14-10Z')}${path('M60 92q7-7 12 0q5-7 12 0q-7 4-12 9q-5-5-12-9Z')}
-${path('M-20 334Q200 278 420 334V420H-20Z')}
-${pine(40, 345, 1)}${pine(360, 345, 1.1)}${pine(80, 360, 0.7)}
-${rect(175, 70, 50, 120)}${path('M165 74L200 12L235 74Q200 82 165 74Z')}${star(200, 50, 9)}${path('M200 12V2L218 7Z')}${archWin(190, 100, 20, 30)}${line('M200 104V130M190 118H210')}
-${rect(120, 180, 160, 145)}${all([120, 152, 184, 216, 248], (x) => rect(x, 166, 20, 16))}
-${rect(80, 150, 50, 175)}${path('M70 154L105 70L140 154Q105 162 70 154Z')}${path('M105 70V58L124 63Z')}
-${rect(270, 150, 50, 175)}${path('M260 154L295 70L330 154Q295 162 260 154Z')}${path('M295 70V58L314 63Z')}
-${crescent(103, 125, 10)}${star(295, 122, 9)}
-${archWin(95, 180, 20, 28)}${archWin(95, 240, 20, 28)}${archWin(285, 180, 20, 28)}${archWin(285, 240, 20, 28)}
-${archWin(140, 200, 22, 34)}${archWin(238, 200, 22, 34)}${line('M151 204V234M249 204V234')}
-${path('M180 325V290A20 20 0 0 1 220 290V325Z')}${line('M193 274V325M207 274V325')}${circ(213, 305, 2.5, 'k')}
-${poly([[176, 190], [196, 190], [196, 222], [186, 214], [176, 222]])}${poly([[204, 190], [224, 190], [224, 222], [214, 214], [204, 222]])}
-${stones([[84, 214], [108, 228], [84, 290], [108, 302], [274, 212], [298, 226], [276, 292], [298, 304], [126, 252], [254, 250], [130, 296], [252, 300], [180, 160], [205, 145], [150, 268], [232, 270]])}
-${path('M188 325Q170 350 196 368Q222 384 206 400H252Q262 380 232 360Q206 344 212 325Z')}`;
-
-// ---------- Fairy House ----------
-const picket = (x) => path(`M${x} 340V306L${x + 6} 298L${x + 12} 306V340Z`);
-const quarterWin = (x, y, r) => circ(x, y, r + 4) + circ(x, y, r) + line(`M${x - r} ${y}H${x + r}M${x} ${y - r}V${y + r}`);
-const fairyHouse = `${circ(60, 55, 22)}${cloud(360, 140, 0.7)}
-${path('M-20 302Q200 278 420 302V420H-20Z')}
-${rect(30, 312, 80, 7, 2)}${rect(30, 326, 80, 7, 2)}${all([34, 54, 74, 94], picket)}
-${rect(290, 312, 80, 7, 2)}${rect(290, 326, 80, 7, 2)}${all([294, 314, 334, 354], picket)}
-${rect(250, 52, 20, 40, 2)}${rect(246, 46, 28, 10, 2)}${circ(266, 34, 6)}${circ(276, 20, 8)}
-${path('M140 330Q130 260 150 190L250 190Q270 260 260 330Z')}
-${path('M80 195Q80 80 200 70Q320 80 320 195Q200 215 80 195Z')}
-${path('M96 197Q200 214 304 197Q300 210 288 210Q200 226 112 210Q100 210 96 197Z')}
-${ell(130, 150, 14, 10)}${ell(170, 105, 16, 11)}${ell(238, 102, 13, 9)}${ell(280, 148, 15, 11)}${ell(205, 158, 18, 12)}${ell(112, 182, 8, 6)}${ell(300, 180, 8, 6)}${ell(150, 182, 9, 6)}
-${path('M174 330V276A27 27 0 0 1 228 276V330Z')}${path('M180 330V278A21 21 0 0 1 222 278V330Z')}${line('M194 260V330M208 260V330')}${circ(215, 302, 2.5, 'k')}
-${quarterWin(165, 238, 12)}${quarterWin(238, 238, 11)}
-${rect(150, 256, 30, 8, 2)}${all([156, 165, 174], (x) => circ(x, 251, 5))}
-${ell(202, 340, 16, 5.5)}${ell(194, 351, 18, 6)}${ell(205, 363, 20, 7)}
-${all([[125, 300], [280, 305]], ([x, y]) => path(`M${x - 8} ${y}Q${x - 10} ${y - 18} ${x - 3} ${y - 12}L${x} ${y - 20}L${x + 3} ${y - 12}Q${x + 10} ${y - 18} ${x + 8} ${y}Q${x} ${y + 6} ${x - 8} ${y}Z`) + line(`M${x} ${y + 3}V${y + 32}`) + ell(x - 8, y + 22, 9, 4.5, 30))}
-${path('M100 346Q100 330 116 330Q132 330 132 346Q116 352 100 346Z')}${rect(110, 346, 12, 16, 3)}${path('M296 344Q296 330 310 330Q324 330 324 344Q310 350 296 344Z')}${rect(304, 344, 12, 15, 3)}
-<g transform="translate(330 85)">${ell(-14, -10, 16, 9, 30)}${ell(14, -10, 16, 9, -30)}${ell(-12, 8, 11, 6, -30)}${ell(12, 8, 11, 6, 30)}
-${path('M-5-6L5-6L12 22L-12 22Z')}${circ(0, -16, 9)}${path('M-10-16Q-10-28 0-28Q10-28 10-16Q4-22-10-16Z')}${circ(-3, -15, 1.4, 'k')}${circ(3, -15, 1.4, 'k')}${line('M-3-11q3 2 6 0M8 0L26 -18')}${star(29, -21, 8.5)}</g>`;
-
-// ---------- Lighthouse ----------
-const hX = (y) => 24 + ((y - 140) * 12) / 150;
-const hBand = (y0, y1) => xP(`M${xF(190 - hX(y0))} ${y0}Q190 ${y0 + 7} ${xF(190 + hX(y0))} ${y0}L${xF(190 + hX(y1))} ${y1}Q190 ${y1 + 7} ${xF(190 - hX(y1))} ${y1}Z`);
-const hRock = (pts, crack) => xS(pts) + xL(crack);
-const hGull = (x, y, s = 1) => xP(`M${x - 16 * s} ${y}Q${x - 8 * s} ${y - 10 * s} ${x} ${y - 1 * s}Q${x + 8 * s} ${y - 10 * s} ${x + 16 * s} ${y}Q${x + 8 * s} ${y - 5 * s} ${x} ${y + 4 * s}Q${x - 8 * s} ${y - 5 * s} ${x - 16 * s} ${y}Z`);
-const lighthouse = [
-  crescent(346, 44, 20), star(40, 40, 9), star(120, 26, 9), star(272, 24, 9), star(30, 160, 9), star(380, 150, 9),
-  xG([[176, 92], [0, 64], [0, 132], [176, 104]]), xG([[204, 92], [400, 60], [400, 128], [204, 104]]),
-  xBump(80, 190, 30, 10, 6), xBump(320, 176, 26, 9, 5),
-  hGull(286, 210), hGull(320, 230), hGull(84, 236, 0.9),
-  xP('M-20 252H420V420H-20Z'), xL('M20 270q10-5 20 0M310 276q10-5 20 0M60 300q10-5 20 0M340 300q10-5 20 0'),
-  xS([[318, 254, 1], [370, 254, 1], [362, 264, 1], [326, 264, 1]]), xR(342, 214, 3, 40), xS([[346, 216, 1], [366, 250, 1], [346, 250, 1]]),
-  hRock([[116, 300, 1], [120, 278, 1], [138, 262], [160, 258, 1], [184, 266], [198, 300, 1]], 'M160 258l-6 18l-16 8'),
-  hRock([[186, 300, 1], [194, 274], [214, 260, 1], [244, 256], [264, 270, 1], [270, 300, 1]], 'M214 260l10 16l20 4'),
-  hBand(270, 296), hBand(240, 270), hBand(210, 240), hBand(180, 210), hBand(150, 180),
-  xP('M180 296V278A10 10 0 0 1 200 278V296Z'), archWin(184, 218, 12, 16), archWin(184, 158, 12, 16),
-  xR(170, 84, 40, 30), xR(174, 88, 9, 22, 2), xR(186, 88, 8, 22, 2), xR(197, 88, 9, 22, 2), xR(160, 112, 60, 20), xL('M168 112v20M176 112v20M184 112v20M192 112v20M200 112v20M208 112v20'),
-  xP('M152 132H228Q230 144 220 146H160Q150 144 152 132Z'),
-  xP('M164 86Q166 58 190 56Q214 58 216 86Z'), xC(190, 50, 6), xL('M190 44V34'),
-  hRock([[76, 340, 1], [80, 314, 1], [96, 296], [118, 286, 1], [140, 294], [152, 318, 1], [150, 340, 1]], 'M118 286l-6 20l-18 10M140 320l-8 12'),
-  hRock([[224, 340, 1], [228, 306, 1], [246, 290], [268, 284, 1], [290, 296], [298, 320, 1], [294, 340, 1]], 'M268 284l2 22l18 8'),
-  hRock([[138, 350, 1], [136, 322, 1], [152, 304], [176, 296, 1], [204, 300], [222, 314, 1], [228, 350, 1]], 'M176 296l4 22l-14 14M204 322l10 10'),
-  hRock([[282, 346, 1], [288, 322, 1], [306, 310, 1], [326, 316], [336, 336, 1], [334, 346, 1]], 'M306 310l-2 16l12 8'),
-  hRock([[50, 348, 1], [54, 330, 1], [70, 320, 1], [86, 326], [94, 348, 1]], 'M70 320l2 14l10 4'),
-  xP('M40 352C46 340 60 342 66 348C72 338 90 340 96 348C104 338 122 340 130 348C140 338 160 340 168 350C178 340 196 340 206 350C214 340 234 340 242 348C252 338 270 340 278 348C288 338 308 338 316 348C324 340 338 342 344 352C330 362 60 362 40 352Z'),
-  xP('M0 400V372C16 358 36 356 50 366C42 370 44 376 56 374C74 360 98 358 112 368C104 372 106 378 118 376C136 362 160 360 174 370C166 374 168 380 180 378C198 364 222 362 236 372C228 376 230 382 242 380C260 366 284 364 298 374C290 378 292 384 304 382C322 368 346 366 360 376C352 380 354 386 366 384C378 374 392 372 400 376V400Z'),
-  xL('M30 390q12-6 24 0M150 394q12-6 24 0M280 392q12-6 24 0'),
-  xG([[30, 322], [50, 322], [45, 298], [35, 298]]), xC(40, 292, 6), xL('M40 286v-8M31 312h18'), xE(40, 324, 18, 6), xL('M14 334q8-4 16 0M50 334q8-4 16 0'),
+const tailFrom = (row, count, n) => {
+  const start = row ? tailOuter[row][0] : tailOuter[0][0];
+  const across = row ? scallops(start, tailInner[row][0], count) : `L${tailInner[0][0].join(' ')}`;
+  const back = tailOuter.slice(row).reverse().map((c) => curve([...c].reverse()));
+  return P(`M${start.join(' ')}${across}${tailInner.slice(row).map(curve).join('')}L${tailOuter[4][3].join(' ')}${back.join('')}Z`, n);
+};
+const shell = (x, y, n) => P(`M${x} ${y + 11}L${x - 19} ${y - 2}Q${x - 18} ${y - 16} ${x - 8} ${y - 12}Q${x} ${y - 23} ${x + 8} ${y - 12}Q${x + 18} ${y - 16} ${x + 19} ${y - 2}Z`, n)
+  + L(`M${x} ${y + 8}v-22M${x} ${y + 8}l-11-15M${x} ${y + 8}l11-15`);
+const mermaid = [
+  C(50, 62, 15, 5), C(74, 100, 10, 5), C(350, 40, 12, 5),
+  G(E(0, 0, 30, 19, 2) + P('M24 0L48-18L44 0L48 18Z', 1) + P('M-8-18Q6-34 16-15Z', 1) + eye(-14, -3, 8, -2) + L('M-26 8q6 4 12 1'), 'translate(62 160)'),
+  G(E(0, 0, 26, 17, 3) + P('M20 0L44-16L40 0L44 16Z', 2) + P('M-7-16Q5-30 14-13Z', 2) + eye(-11, -3, 8, -2) + C(-23, 8, 6, 1), 'translate(346 92)'),
+  // rock sinks into the sand, which is drawn over its foot
+  B([[56, 400, 1], [74, 312], [120, 288], [200, 282], [258, 298], [282, 340], [292, 400, 1]], 10),
+  ground(352, 3, 18),
+  B([[34, 374], [20, 320], [36, 282], [22, 238], [40, 230], [56, 278], [44, 318], [60, 372]], 4),
+  B([[364, 372], [352, 330], [370, 296], [360, 262], [378, 256], [392, 296], [378, 332], [388, 370]], 4),
+  // coral on the rock, shells washed up on the sand
+  B([[92, 356, 1], [88, 334], [70, 322], [74, 308], [90, 318], [92, 292], [108, 290], [108, 316], [122, 302], [134, 312], [116, 332], [114, 356, 1]], 8),
+  shell(184, 374, 8), shell(246, 384, 2),
+  // hair flows to her left, away from the waving arm
+  B([[190, 48], [232, 62], [244, 106], [236, 150], [214, 164], [172, 172], [146, 212], [96, 216], [110, 180], [130, 146], [126, 92], [146, 58]], 1),
+  L('M132 130q-4 34-20 64'),
+  // tail
+  tailFrom(0, 0, 4), tailFrom(1, 3, 7), tailFrom(2, 3, 4), tailFrom(3, 3, 6), tailFrom(4, 2, 4),
+  G(B([[322, 250, 1], [296, 224], [278, 182, 1], [312, 196], [326, 214, 1], [340, 190], [380, 176, 1], [368, 220], [340, 254, 1]], 7) +
+    L('M320 240L290 196M330 236L366 190'), 'translate(0 8)'),
+  // arms and body
+  B([[182, 152], [158, 160], [138, 180], [124, 208], [110, 222], [104, 238], [110, 250], [124, 250], [132, 238, 1], [142, 242], [150, 234], [144, 220], [160, 204], [186, 190]], 2),
+  B([[200, 152], [232, 158], [248, 148], [256, 128], [258, 112], [248, 98], [250, 88], [258, 86], [264, 96, 1], [268, 80], [280, 76], [294, 86], [294, 102], [286, 116], [284, 146], [270, 180], [248, 196], [224, 194], [200, 186]], 2),
+  L('M300 106q9 9 8 22M238 86q4-12 18-16'),
+  B([[176, 146], [206, 146], [220, 170], [216, 204], [224, 230, 1], [158, 230, 1], [166, 204], [162, 170]], 2),
+  P('M160 224Q191 236 222 224L220 244Q212 236 204 248Q196 236 190 250Q182 238 176 248Q170 236 162 244Z', 4),
+  P('M190 186Q166 192 164 172Q166 160 178 164Q190 168 190 186Z', 7), P('M192 186Q216 192 218 172Q216 160 204 164Q192 168 192 186Z', 7),
+  K(191, 212, 2),
+  // head
+  C(191, 104, 46, 2),
+  B([[143, 108, 1], [140, 68], [166, 46], [196, 44], [232, 58], [242, 108, 1], [222, 82], [200, 72, 1], [188, 88], [164, 90]], 1),
+  eye(173, 108, 12, 2, 2), eye(209, 108, 12, -2, 2), L('M160 96l-7-5M222 96l7-5'),
+  P('M172 126Q191 132 210 126Q206 148 191 148Q176 148 172 126Z', 8), L('M180 142q11-7 22 0'),
+  E(158, 126, 8, 6, 8), E(224, 126, 8, 6, 8), star(224, 60, 17, 3),
+  // the tickling crab
+  L('M300 356l-16 14M308 362l-10 16M352 356l16 14M344 362l10 16'),
+  P('M300 346Q280 340 282 316L292 326L298 312Q312 326 306 342Z', 1), P('M352 346Q372 340 370 316L360 326L354 312Q340 326 346 342Z', 1),
+  E(326, 348, 32, 22, 1), eye(314, 330, 9, 1, -2), eye(338, 330, 9, -1, -2), L('M314 354q12 10 24 0'),
+  star(122, 384, 15, 2), heart(262, 62, 12, 8),
 ].join('');
 
-// ---------- Coral Reef ----------
-const coralA = (x, y) => tube(x - 22, y - 70, x - 44, y - 106, 10) + tube(x + 20, y - 80, x + 46, y - 112, 10) +
-  tube(x - 6, y - 40, x - 28, y - 92, 14) + tube(x + 6, y - 50, x + 28, y - 100, 14) + tube(x, y - 60, x - 2, y - 126, 14) + tube(x, y, x, y - 64, 20);
-const reef = `${path('M-20 320Q100 304 200 318T420 315V420H-20Z')}
-<g transform="translate(110 92)">${ell(-38, -20, 18, 8, -30)}${ell(-38, 24, 16, 7, 30)}${ell(36, -24, 20, 9, 30)}${ell(36, 24, 18, 8, -30)}${ell(-56, 0, 10, 5)}
-${ell(64, -2, 16, 12)}${circ(70, -5, 3.5, 'k')}${line('M70 4q4 2 8-1')}${ell(0, 0, 54, 34)}
-${all([[-26, 0], [0, -6], [26, 0]], ([x, y]) => poly(Array.from({ length: 6 }, (_, i) => [x + 13 * Math.cos(i * 1.047), y + 13 * Math.sin(i * 1.047)])))}
-${poly([[-14, 14], [14, 14], [10, 28], [-10, 28]])}${poly([[-14, -24], [14, -24], [10, -32], [-10, -32]])}</g>
-${fish(320, 70, 0.9, true)}${fish(270, 140, 0.7)}${fish(160, 238, 0.6, true)}
-${bubbles([190, 40, 6], [206, 22, 6], [360, 150, 5], [372, 132, 7])}
-<g transform="translate(205 195) scale(1.1)">${path('M0-40Q16-44 18-30L34-26L34-20L16-18Q24 0 14 20Q6 36 14 44Q20 52 10 54Q-6 50-2 36Q4 20-6 4Q-14-10-8-30Q-6-38 0-40Z')}
-${path('M-6-6Q-24 0-10 14Q-8 4-4 0Z')}${circ(6, -30, 5)}${circ(7, -30, 2.6, 'k')}${line('M8 -8l6 2M8 4l6 2M6 16l6 2')}</g>
-${weed(24, 335)}${weed(380, 335, 0.8)}
-${coralA(75, 330)}
-${path('M120 330Q122 270 165 268Q208 270 210 330Z')}${line('M132 318q8-14 0-24q10-10 22-10M150 322q-2-12 10-16q14-2 16-14M176 324q4-14 16-14M190 300q-6-10 4-16')}
-${path('M240 330L236 300Q196 280 220 240Q250 222 272 236Q300 270 260 300L256 330Z')}${line('M248 300L228 254M248 300L248 236M248 300L268 248M248 300L282 272M248 300L216 282')}
-${all([[300, 330, 74], [320, 330, 98], [340, 330, 62]], ([x, y, h]) => rect(x - 9, y - h, 18, h, 6) + ell(x, y - h, 9, 4))}
-${all([-40, -20, 0, 20, 40], (a) => `<path transform="translate(372 336) rotate(${a})" d="M-4 0Q-10-26 0-42Q10-26 4 0Z"/>`)}${path('M356 340Q372 326 388 340Z')}
-${path('M98 356Q100 334 124 334Q148 334 150 356Z')}${path('M98 356Q124 370 150 356Z')}${circ(124, 350, 7)}
-${star(220, 356, 17, 7)}${shell(300, 362, 0.8)}${path('M30 380Q36 352 60 354Q80 358 78 384Z')}`;
+// ---------- Pirate Ship: a whale comes to say hello ----------
+const barrel = (x, y) => P(`M${x - 11} ${y - 32}H${x + 11}Q${x + 20} ${y - 16} ${x + 11} ${y}H${x - 11}Q${x - 20} ${y - 16} ${x - 11} ${y - 32}Z`, 9)
+  + R(x - 15, y - 22, 30, 10, 10);
+const pirateShip = [
+  C(44, 46, 24, 3), cloud(330, 50, 5), cloud(52, 140, 5, 0.6),
+  R(130, 40, 10, 220, 9), R(250, 70, 10, 190, 9),
+  P('M252 72L208 84L252 98Z', 6),
+  P('M140 42Q178 30 200 48Q178 52 196 72Q170 62 140 70Z', 1),
+  R(72, 80, 128, 10, 9, 4), P('M80 90Q136 104 192 90Q214 140 196 196Q136 214 76 196Q94 140 80 90Z', 2),
+  P('M83 94Q136 108 189 94L192 106Q136 120 80 106Z', 1),
+  R(212, 100, 90, 10, 9, 4), P('M218 110Q256 122 296 110Q312 150 298 190Q256 204 216 190Q230 150 218 110Z', 1),
+  P('M217 180Q256 194 297 180L298 190Q256 204 216 190Z', 3),
+  // sail face with an eyepatch
+  eye(116, 134, 13, 2, 2), '<ellipse class="k" cx="160" cy="134" rx="14" ry="12"/>', L('M87 114L148 130M172 134l22 4'),
+  P('M108 162Q136 172 166 160Q160 192 136 192Q114 190 108 162Z', 1), white(R(132, 168, 14, 12, 0, 2)),
+  star(256, 150, 24, 3),
+  // parrot on the top yard
+  P('M286 100L320 76L312 100Z', 6), B([[282, 68], [298, 72], [300, 94], [288, 104], [274, 96], [272, 80]], 4),
+  C(280, 62, 15, 1), eye(278, 58, 7, -2), P('M267 58Q250 62 260 76Q262 68 272 70Z', 3), P('M290 76Q300 88 290 98Q280 90 290 76Z', 5),
+  // a far-off island with a palm, tucked behind the hull
+  P('M-20 330Q34 244 96 330Z', 3),
+  P('M24 292Q20 266 26 240L36 240Q30 266 36 292Z', 9),
+  P('M30 240Q16 222 10 248Q20 238 30 240Z', 4), P('M30 240Q20 210 44 208Q34 220 30 240Z', 4), P('M30 240Q48 224 54 250Q44 240 30 240Z', 4),
+  // barrels on the raised decks
+  barrel(60, 206), barrel(328, 200),
+  // hull
+  P('M46 214H116L122 244H286L292 208H362L332 312Q200 330 84 312Z', 9),
+  P('M57 246Q200 266 352 240L346 260Q200 284 64 266Z', 3),
+  C(106, 292, 14, 10), C(150, 298, 14, 10), C(194, 298, 14, 10), C(238, 296, 14, 10),
+  K(106, 292, 6), K(150, 298, 6), K(194, 298, 6), K(238, 296, 6),
+  R(40, 206, 82, 12, 2, 5), R(288, 200, 80, 12, 2, 5), R(116, 238, 174, 10, 2, 4),
+  R(306, 222, 34, 20, 5, 4),
+  // sea and whale
+  wave(322, 5),
+  G([
+  B([[262, 372], [276, 334], [318, 318], [360, 330], [374, 354], [392, 326], [406, 332], [398, 358], [412, 372], [388, 376], [364, 386], [300, 392]], 6),
+  eye(296, 346, 11, -3, -2), L('M272 368q22 14 48 4'), E(316, 364, 9, 6, 8),
+  P('M322 318Q300 290 280 302Q298 272 324 294Q346 270 368 296Q344 290 330 318Z', 5),
+  ].join(''), 'translate(-24 0)'),
+  wave(372, 6, -60),
+].join('');
 
-// ---------- Knight ----------
-const wallStones = Array.from({ length: 3 }, (_, r) =>
-  Array.from({ length: 8 }, (_, c) => {
-    const x = 10 + c * 54 - (r % 2) * 27;
-    const behindKnight = r < 2 && x > 80 && x < 180;
-    return x < 10 || x > 340 || behindKnight ? '' : rect(x, 200 + r * 32, Math.min(52, 390 - x), 30, 3);
-  }).join('')).join('');
-const knight = `${circ(60, 55, 22)}${cloud(150, 60, 0.8)}${cloud(250, 40, 0.6)}
-${rect(300, 80, 70, 120)}${all([300, 324, 348], (x) => rect(x, 66, 22, 16))}${archWin(325, 110, 20, 30)}${rect(333, 20, 4, 46)}${path('M337 22Q352 16 366 24Q352 30 366 38Q352 32 337 36Z')}
-${rect(10, 196, 380, 106)}${wallStones}
-${path('M-20 302Q200 284 420 302V420H-20Z')}${flower(46, 318, 9)}${flower(354, 322, 9)}
-${path('M200 76C206 40 246 26 272 44C252 46 246 54 240 66C232 60 222 66 216 80Z')}${line('M214 64Q236 46 262 42')}
-${poly([[256, 232], [256, 104], [262, 88], [268, 104], [268, 232]])}${line('M262 104V226')}
-${rect(242, 232, 40, 8, 3)}${circ(262, 266, 6)}
-${path('M178 278H198V318H178Z')}${path('M202 278H222V318H202Z')}
-${ell(188, 322, 12, 9)}${ell(212, 322, 12, 9)}
-${path('M178 330H198L196 362H180Z')}${path('M202 330H222L220 362H204Z')}
-${path('M178 360H198L200 378H164Q164 366 178 360Z')}${path('M202 360H222Q236 366 236 378H200Z')}
-${poly([[172, 248], [228, 248], [232, 263], [168, 263]])}${poly([[168, 263], [232, 263], [236, 280], [164, 280]])}
-${path('M168 165L232 165Q240 210 228 240L172 240Q160 210 168 165Z')}${line('M200 168V238M184 190Q200 196 216 190')}
-${rect(170, 238, 60, 11, 2)}${rect(193, 236, 14, 15, 2)}
-${tube(232, 180, 248, 222, 16)}${tube(248, 224, 260, 248, 15)}${circ(248, 223, 8)}${ell(262, 251, 10, 9)}
-${path('M226 170Q246 160 256 182Q244 178 230 188Z')}${path('M228 162Q244 152 252 166Q240 166 230 174Z')}
-${path('M176 150L224 150L232 166L168 166Z')}
-${path('M168 122Q166 74 200 72Q234 74 232 122V150H168Z')}
-${path('M180 106H220V138Q200 150 180 138Z')}
-${path('M170 104Q200 90 230 104V112Q200 98 170 112Z')}
-${eye(191, 119, 5.5)}${eye(209, 119, 5.5)}${line('M193 131Q200 136 207 131M200 76V92')}
-${path('M170 166Q148 160 140 180L146 198L172 192Z')}
-${path('M86 196H166V246Q166 296 126 318Q86 296 86 246Z')}
-${path('M126 196H166V246H126Z')}${path('M86 246H126V318Q86 296 86 246Z')}
-${path('M120 196H132V240H166V252H132V316Q126 319 120 316V252H86V240H120Z')}${circ(126, 246, 9)}`;
+// ---------- Treasure Chest: a crab has claimed the crown ----------
+const coin = (x, y, r = 14) => C(x, y, r, 3) + C(x, y, r - 6, 2);
+const frond = (a) => G(P('M0 0Q32-34 80 6Q64 2 58 12Q46 2 36 10Q24 0 0 0Z', 4), `translate(68 96) rotate(${a}) scale(0.85)`);
+const treasureChest = [
+  C(344, 52, 28, 3), cloud(226, 44, 5),
+  P('M-20 190q20-12 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0V300H-20Z', 6),
+  ground(262, 3, 16),
+  G([
+  P('M38 330Q62 220 58 100L80 98Q92 224 68 334Z', 9), L('M48 282l26 2M56 238l27 1M58 192l28 0M60 148l24 0'),
+  [-160, -115, -55, -10, 35].map(frond).join(''), C(58, 108, 12, 9), C(80, 112, 12, 9),
+  ].join(''), 'translate(12 0)'),
+  // lid
+  P('M108 224L116 122Q220 66 326 122L334 224Z', 9), P('M128 224L134 132Q220 90 308 132L314 224Z', 1),
+  R(142, 112, 16, 22, 3, 3), R(286, 112, 16, 22, 3, 3),
+  // loot
+  P('M106 232Q120 176 168 190Q194 156 232 184Q282 164 298 202Q330 198 336 232Z', 3),
+  coin(132, 212), coin(160, 200), coin(294, 214), coin(312, 224, 13), coin(122, 228, 12),
+  P('M148 224L162 208L176 224L162 242Z', 5), P('M268 208L282 196L296 208L282 226Z', 4), C(128, 186, 11, 8),
+  // crab in the crown
+  P('M186 180Q152 182 154 146L166 158L176 138Q194 154 192 172Z', 1), P('M256 180Q292 182 290 146L278 158L268 138Q250 154 252 172Z', 1),
+  E(221, 202, 46, 36, 1),
+  eye(206, 186, 14, 3, 2), eye(238, 186, 14, -3, 2), P('M204 208Q222 214 240 208Q236 228 222 228Q208 228 204 208Z', 8),
+  P('M192 172L186 128L204 150L221 120L238 150L256 128L250 172Q221 162 192 172Z', 2),
+  C(221, 156, 7, 6), C(186, 126, 7, 5), C(221, 117, 7, 5), C(256, 126, 7, 5),
+  // chest front
+  R(102, 232, 240, 112, 9, 8), R(102, 232, 240, 20, 10, 5), L('M102 282H342M102 312H342'),
+  R(124, 232, 20, 112, 10), R(300, 232, 20, 112, 10),
+  P('M198 248H246V280Q222 300 198 280Z', 3), P('M218 262a5 5 0 1 1 8 0l3 16h-14Z', 10),
+  coin(84, 352, 13), coin(352, 342, 13), coin(150, 366, 15), coin(178, 372, 14), coin(274, 368, 15),
+  star(44, 368, 19, 2), heart(226, 372, 13, 1),
+  G(R(-6, -52, 12, 70, 9, 4) + R(-16, -64, 32, 14, 9, 5) + P('M-20 16H20V44Q0 70-20 44Z', 10), 'translate(363 268) rotate(11)'),
+].join('');
+
+// ---------- Wizard Castle: a dragon plays peek-a-boo ----------
+const turret = (x) =>
+  R(x, 160, 62, 172, 10) + P(`M${x - 12} 166L${x + 31} 66L${x + 74} 166Q${x + 31} 180 ${x - 12} 166Z`, 7) +
+  L(`M${x + 31} 66V44`) + P(`M${x + 31} 42L${x + 58} 50L${x + 31} 60Z`, 1) +
+  P(`M${x + 19} 222V202A12 12 0 0 1 ${x + 43} 202V222Z`, 3) + P(`M${x + 19} 282V262A12 12 0 0 1 ${x + 43} 262V282Z`, 3) +
+  R(x + 4, 232, 22, 13, 9, 3) + R(x + 36, 298, 22, 13, 9, 3) + star(x + 31, 134, 13, 3);
+const wizardCastle = [
+  moon(352, 48, 26, 3), star(96, 34, 11, 3), star(136, 82, 10, 3), star(286, 92, 11, 3), star(30, 124, 10, 3),
+  cloud(52, 62, 5, 0.8),
+  ground(322, 4, 40),
+  // central tower
+  R(174, 90, 66, 100, 10), P('M162 96L207 22L252 96Q207 108 162 96Z', 6), star(207, 70, 13, 3),
+  C(207, 134, 19, 2), eye(200, 132, 6), eye(215, 132, 6), L('M198 144q9 7 18 0'), P('M186 122L207 94L228 122Q207 114 186 122Z', 7),
+  // dragon peeking over the wall
+  G([
+    B([[246, 190], [242, 140], [252, 112], [276, 108], [294, 124], [292, 150], [280, 158], [278, 190]], 4),
+    P('M250 116L242 90L262 108Z', 2), P('M278 110L290 88L294 118Z', 2),
+    eye(257, 126, 9, -2, 1), eye(278, 128, 9, -2, 1), K(258, 146, 2.5), K(272, 147, 2.5), L('M254 156q10 7 20 0'),
+  ].join(''), 'translate(-6 0)'),
+  // wall
+  P('M106 332V168H128V186H152V168H176V186H202V168H226V186H252V168H276V186H300V332Z', 10),
+  E(248, 186, 10, 8, 4), E(284, 188, 10, 8, 4),
+  turret(40), turret(298),
+  R(128, 204, 24, 13, 9, 3), R(252, 210, 24, 13, 9, 3), R(122, 288, 24, 13, 9, 3), R(262, 294, 24, 13, 9, 3),
+  P('M140 262V236A14 14 0 0 1 168 236V262Z', 3), P('M244 262V236A14 14 0 0 1 272 236V262Z', 3),
+  P('M188 206H226V256L207 242L188 256Z', 1), heart(207, 222, 9, 3),
+  P('M174 332V294A32 32 0 0 1 238 294V332Z', 9), L('M192 268V332M206 262V332M220 268V332'), C(226, 308, 6, 3),
+  P('M174 332H238Q196 356 262 378Q310 396 290 420H196Q232 394 186 376Q138 354 174 332Z', 3),
+  [[37, 356], [106, 372], [354, 366]].map(([x, y]) => R(x - 6, y, 12, 18, 9) + P(`M${x - 26} ${y + 2}L${x} ${y - 46}L${x + 26} ${y + 2}Z`, 4)).join(''),
+].join('');
+
+// ---------- Fairy House: the snail postman arrives ----------
+const fWing = B([[318, 186], [304, 146], [274, 120], [265, 142], [270, 172], [290, 190], [316, 198]], 5)
+  + B([[318, 196], [288, 198], [268, 222], [273, 244], [296, 242], [322, 212]], 8);
+const fairyHouse = [
+  C(48, 48, 24, 3), cloud(350, 46, 5, 0.8), cloud(286, 36, 5, 0.5),
+  ground(322, 4),
+  G([
+  R(228, 48, 28, 52, 1), R(222, 38, 40, 14, 9, 3), C(252, 22, 8, 10), C(272, 12, 10, 10),
+  P('M106 346Q92 262 112 184L232 184Q252 262 238 346Z', 3),
+  P('M36 190Q36 58 172 56Q308 58 308 190Q172 216 36 190Z', 1),
+  P('M54 193Q172 214 290 193Q282 210 268 210Q172 232 76 210Q62 210 54 193Z', 2),
+  E(92, 134, 20, 15, 8), E(150, 90, 24, 16, 8), E(228, 100, 18, 13, 8), E(264, 154, 22, 16, 8), E(170, 150, 26, 19, 8), E(68, 176, 12, 8, 8),
+  P('M146 346V290A26 26 0 0 1 198 290V346Z', 9), L('M163 268V346M181 268V346'), C(188, 312, 6, 3),
+  C(132, 244, 17, 5), L('M115 244h34M132 227v34'), C(212, 244, 17, 5), L('M195 244h34M212 227v34'),
+  R(112, 262, 40, 10, 9, 3), C(122, 255, 7, 8), C(143, 255, 7, 7),
+  E(172, 362, 30, 9, 10), E(188, 386, 36, 11, 10),
+  ].join(''), 'translate(-32 0)'),
+  // fairy
+  fWing, G(fWing, 'translate(652 0) scale(-1 1)'),
+  B([[310, 232, 1], [322, 232, 1], [320, 268, 1], [310, 268, 1]], 2), B([[332, 232, 1], [344, 232, 1], [344, 268, 1], [334, 268, 1]], 2),
+  E(310, 270, 13, 8, 7), E(346, 270, 13, 8, 7),
+  P('M312 162H340L366 236Q354 230 346 246Q336 232 326 248Q316 232 306 246Q298 230 286 236Z', 7),
+  B([[316, 170], [302, 184], [290, 192], [286, 204], [295, 210], [306, 202], [322, 186]], 2),
+  B([[336, 168], [352, 182], [366, 174], [376, 165], [385, 172], [379, 184], [364, 196], [348, 194], [332, 184]], 2),
+  C(326, 138, 34, 2), C(326, 98, 15, 9),
+  B([[292, 140, 1], [292, 112], [326, 100], [360, 112], [360, 140, 1], [346, 120], [322, 112, 1], [308, 122]], 9),
+  eye(313, 139, 11, 1, 1), eye(339, 139, 11, -1, 1), L('M314 155q12 13 24 0'),
+  L('M378 172V114'), star(376, 102, 14, 3),
+  // snail postman
+  B([[22, 372], [30, 348], [30, 318], [46, 310], [58, 324], [52, 350], [100, 362], [116, 376], [40, 380]], 4),
+  C(82, 338, 30, 2), C(82, 338, 18, 3), C(82, 338, 8, 2),
+  L('M36 312L26 286M50 310L58 286'), eye(26, 282, 9, 2, 1), eye(59, 282, 9, -2, 1), L('M32 332q8 7 17 0'),
+  R(64, 290, 36, 24, 5, 3), L('M64 292l18 12l18-12'), heart(82, 303, 7, 1),
+  flower(284, 342, 1, 8), flower(362, 352, 7, 9), flower(246, 370, 8, 7),
+].join('');
+
+// ---------- Lighthouse: a seal relaxes on the rocks ----------
+const half = (y) => 30 + ((y - 120) * 22) / 190;
+const band = (y0, y1, n) =>
+  P(`M${f(200 - half(y0))} ${y0}Q200 ${y0 + 10} ${f(200 + half(y0))} ${y0}L${f(200 + half(y1))} ${y1}Q200 ${y1 + 10} ${f(200 - half(y1))} ${y1}Z`, n);
+const lighthouse = [
+  moon(362, 28, 20, 3), star(34, 36, 13, 3), star(106, 22, 10, 3), star(286, 28, 12, 3), star(48, 156, 11, 3), star(366, 152, 12, 3),
+  P('M180 80L40 42Q22 82 40 122L180 100Z', 3), mirror(P('M180 80L40 42Q22 82 40 122L180 100Z', 3)),
+  cloud(88, 190, 5, 0.9), cloud(322, 196, 5, 0.75),
+  wave(256, 6),
+  G(P('M-28 0H28L18 14H-18Z', 9) + P('M-2-4V-46L-24-4Z', 1) + P('M4-4V-40L22-4Z', 2), 'translate(352 250)'),
+  // tower
+  band(120, 158, 1), band(158, 196, 4), band(196, 234, 1), band(234, 272, 4), band(272, 310, 1),
+  eye(188, 142, 9, 1, 1), eye(212, 142, 9, -1, 1), E(174, 162, 7, 5, 8), E(226, 162, 7, 5, 8), L('M188 165q12 12 24 0'),
+  P('M186 236V220A14 14 0 0 1 214 220V236Z', 3), P('M184 308V286A16 16 0 0 1 216 286V308Z', 9),
+  R(172, 70, 56, 40, 3), L('M190 70v40M210 70v40'), R(154, 108, 92, 14, 10, 4),
+  P('M164 72Q166 40 200 38Q234 40 236 72Z', 1), C(200, 32, 8, 10),
+  // seagull on the roof
+  white(B([[206, 32], [222, 18], [238, 20], [256, 10], [250, 30], [232, 40], [214, 40]])),
+  E(234, 29, 13, 7, 10, -20), white(C(214, 18, 13)), pupil(211, 15, 4), P('M203 17L184 23L204 28Z', 2),
+  // rocks and waves
+  P('M60 354L70 318L112 296L142 318L170 294L228 296L260 320L296 290L332 310L348 354Z', 10),
+  L('M112 300l-6 24l-18 10M262 318l-10 20M296 294l8 24l20 8'),
+  wave(346, 5, -60), wave(380, 6),
+  // seal in sunglasses
+  B([[52, 352], [46, 312], [58, 278], [88, 268], [114, 286], [118, 316], [146, 330], [168, 308], [182, 316], [168, 334], [186, 350], [164, 352], [144, 348], [100, 362]], 9),
+  B([[80, 328], [98, 336], [118, 356], [96, 362], [76, 346]], 9),
+  E(82, 310, 20, 14, 2), E(82, 302, 7, 5, 10),
+  C(68, 290, 11, 7), C(96, 290, 11, 7), L('M57 288l-8-4M79 289h6M107 288l8-4M68 314l-20 4M68 318l-18 10M96 314l20 4M96 318l18 10'),
+  L('M74 318q8 7 16 0'),
+  // a crab cheering
+  P('M304 330Q286 328 288 308L298 316L304 304Q314 316 310 328Z', 1), P('M340 330Q358 328 356 308L346 316L340 304Q330 316 334 328Z', 1),
+  E(322, 338, 26, 18, 1), eye(313, 322, 8, 1, -1), eye(331, 322, 8, -1, -1), L('M314 344q8 7 16 0'),
+  L('M30 394q14-9 28 0M180 402q14-9 28 0M300 396q14-9 28 0'),
+].join('');
+
+// ---------- Coral Reef: a turtle tries a snorkel ----------
+const reef = [
+  C(226, 30, 9, 5), C(244, 56, 13, 5),
+  ground(330, 3),
+  // turtle
+  B([[64, 112], [28, 140], [22, 164], [52, 158], [88, 132]], 4), B([[140, 124], [156, 164], [178, 170], [176, 140], [160, 114]], 4),
+  P('M46 106Q22 100 16 118Q36 118 52 120Z', 4),
+  P('M38 118Q48 40 112 40Q176 42 180 118Q112 140 38 118Z', 9),
+  P('M90 66L128 66L142 90L128 112L90 112L76 90Z', 2), P('M90 66L72 50Q94 40 112 40Q138 40 146 52L128 66Z', 3),
+  P('M76 90L48 82Q52 62 72 50L90 66Z', 3), P('M142 90L172 84Q168 64 146 52L128 66Z', 3),
+  C(196, 106, 34, 4),
+  R(156, 90, 70, 28, 2, 12), eye(176, 104, 10, 2), eye(204, 104, 10, -2),
+  R(226, 46, 12, 80, 1, 5), R(222, 38, 20, 14, 3, 4), L('M226 122q-10 10-20 6'), L('M184 126q10 10 22 2'),
+  // laughing fish
+  G(P('M28 0L62-26L54 0L62 26Z', 2) + P('M-10-28Q12-52 24-22Z', 2) + E(0, 0, 44, 30, 1) + P('M4-29Q18 0 4 29L18 26Q32 0 18-26Z', 3) +
+    eye(-20, -8, 11, -2) + P('M-40 8Q-28 12-16 8Q-20 26-30 22Z', 8), 'translate(312 94)'),
+  G(E(0, 0, 26, 18, 7) + P('M-18 0L-42-18L-36 0L-42 18Z', 8) + eye(10, -4, 8, 2) + L('M12 8q6 2 10-3'), 'translate(300 176)'),
+  // seahorse
+  G([
+  P('M94 196Q70 202 80 230Q90 222 98 222Z', 3),
+  B([[104, 170], [130, 176], [134, 192], [166, 198], [164, 212], [132, 208], [126, 222], [136, 248], [128, 280], [106, 292], [94, 304], [106, 314], [116, 304], [124, 312], [112, 330], [86, 324], [80, 300], [104, 272], [110, 254], [96, 232], [90, 196]], 2),
+  P('M98 172L92 152L108 164L118 146L122 170Z', 1), eye(114, 192, 10, 2), L('M104 232l18 2M110 248l20 2M108 264l18 2'),
+  ].join(''), 'translate(0 -8)'),
+  // corals and weed
+  B([[24, 392], [14, 330], [28, 292], [16, 246], [34, 238], [50, 290], [38, 334], [50, 390]], 4),
+  B([[368, 390], [356, 334], [374, 290], [362, 240], [382, 236], [396, 292], [382, 336], [392, 390]], 4),
+  G(B([[58, 398, 1], [60, 368], [38, 354], [24, 334], [32, 322], [46, 332], [58, 344], [54, 322], [40, 306], [46, 294], [60, 298], [70, 320], [74, 334],
+    [76, 306], [82, 288], [96, 286], [100, 298], [90, 316], [90, 342], [102, 332], [108, 314], [122, 314], [122, 328], [110, 352], [92, 368], [94, 398, 1]], 1),
+  'translate(16 82) scale(0.79)'),
+  P('M300 394L294 352Q260 334 282 300Q312 278 338 300Q362 334 320 352L318 394Z', 7),
+  L('M307 350L290 308M307 350V296M307 350L326 308'),
+  // octopus in a party hat
+  B([[160, 318], [168, 262], [206, 244], [244, 262], [252, 318], [272, 338], [282, 326], [294, 336], [280, 360], [254, 358], [238, 340], [240, 368], [256, 382], [236, 392], [218, 372], [212, 342], [200, 342], [194, 374], [176, 392], [156, 382], [172, 366], [174, 340], [156, 358], [132, 360], [118, 336], [130, 326], [140, 338]], 8),
+  eye(190, 288, 14, 3, 2), eye(224, 288, 14, -3, 2), P('M192 308Q206 314 222 308Q218 328 206 328Q194 326 192 308Z', 1),
+  P('M180 254L206 196L232 254Q206 242 180 254Z', 6), C(206, 194, 9, 3), L('M192 232l24-8'),
+  star(130, 384, 17, 2), star(354, 376, 16, 3), heart(150, 232, 12, 1),
+].join('');
+
+// ---------- Knight: toasting a marshmallow on the baby dragon ----------
+const stone = (x, y) => R(x, y, 46, 22, 10, 4);
+// A fat marshmallow lying along its stick, with the near end showing.
+const mallow = (x, y, n) => G(P('M-17-20H17Q27-20 27 0T17 20H-17Q-27 20-27 0T-17-20Z', n) + L('M16-20Q6 0 16 20'),
+  `translate(${x} ${y}) rotate(-43)`);
+const knight = [
+  C(46, 46, 24, 3), cloud(116, 54, 5, 0.8),
+  R(-12, 148, 62, 160, 10), R(-12, 132, 18, 18, 10), R(10, 132, 18, 18, 10), R(32, 132, 18, 18, 10),
+  P('M10 214V190A13 13 0 0 1 36 190V214Z', 6), stone(-6, 236), stone(0, 272),
+  ground(310, 4),
+  // legs
+  R(128, 280, 28, 66, 10, 6), R(170, 280, 28, 66, 10, 6), E(142, 308, 17, 11, 3), E(184, 308, 17, 11, 3),
+  P('M126 340H156V368H108Q108 346 126 340Z', 9), P('M170 340H200Q218 346 218 368H170Z', 9),
+  // plume, body, skirt
+  P('M160 92Q168 38 220 40Q250 44 252 74Q232 58 218 68Q226 80 214 94Q204 70 188 90Z', 1),
+  P('M122 178Q163 166 204 178Q212 232 196 268H130Q114 232 122 178Z', 10),
+  P('M130 262H196L208 300Q186 292 178 304Q163 290 148 304Q138 292 118 300Z', 6), R(128, 254, 70, 15, 9, 4), R(153, 251, 20, 21, 3, 3),
+  heart(163, 214, 17, 1),
+  // head in open helmet
+  P('M118 160V130Q120 74 163 72Q206 74 208 130V160Q163 180 118 160Z', 10), R(132, 112, 62, 50, 2, 22),
+  P('M126 112Q163 86 200 112V122Q163 102 126 122Z', 3), L('M163 74v24'),
+  eye(149, 133, 10, 3, 1), eye(177, 133, 10, 3, 1), P('M150 148Q163 152 178 148Q174 160 163 160Q153 159 150 148Z', 8),
+  // shield arm
+  B([[126, 180], [104, 188], [90, 222], [108, 232], [130, 208]], 10),
+  P('M54 204H132V254Q128 300 93 316Q58 300 54 254Z', 6), P('M83 204H103V316H83Z', 3), P('M54 236H83V256H54Z', 3), P('M103 236H132V256H103Z', 3),
+  // one hand holds a long stick over the flame
+  B([[198, 180], [222, 188], [240, 208], [236, 230], [214, 224], [196, 202]], 10),
+  P('M208 240L306 148L312 154L214 246Z', 9), C(228, 226, 14, 2), L('M219 219q9 0 13 5M217 228q9 0 13 5'),
+  // baby dragon toasting them
+  P('M282 340Q240 358 236 324L250 332L254 312Q264 336 286 322Z', 4), P('M340 290Q384 252 394 290Q378 286 378 306Q364 296 356 316Z', 2),
+  B([[296, 286], [340, 284], [360, 330], [352, 368], [314, 378], [278, 366], [270, 330]], 4), E(312, 338, 24, 30, 3),
+  E(292, 374, 18, 10, 4), E(344, 374, 18, 10, 4),
+  P('M314 250L320 224L336 252Z', 2), P('M346 258L368 240L364 270Z', 2),
+  C(330, 276, 35, 4), B([[308, 270], [288, 262], [274, 274], [282, 292], [308, 294]], 4),
+  eye(317, 262, 11, -3, -2), eye(343, 264, 11, -3, -2), K(283, 272, 2.5), C(346, 290, 7, 8), L('M284 286q12 6 24 0'),
+  P('M281 264Q250 248 260 216Q266 232 274 226Q268 204 288 196Q286 214 298 220Q312 242 290 262Z', 2),
+  P('M280 256Q266 240 278 224Q296 240 286 258Z', 3),
+  mallow(278, 175, 8), P('M299 155L312 143Q318 143 318 149L306 162Z', 9),
+  flower(34, 346, 1), flower(246, 376, 7, 7), flower(380, 356, 8),
+].join('');
+
+// ---------- Dragon Bakes a Cake ----------
+const candle = (x, y, n) => R(x - 7, y, 14, 40, n, 3) + L(`M${x - 7} ${y + 24}l14-10M${x} ${y}v-7`);
+const flame = (x, y) => P(`M${x} ${y - 26}Q${x + 18} ${y - 4} ${x} ${y + 3}Q${x - 18} ${y - 4} ${x} ${y - 26}Z`, 2);
+const bakes = [
+  L('M10 22Q200 76 390 22'), P('M28 27L54 34L36 58Z', 3), P('M160 47L186 49L172 76Z', 1), P('M214 49L240 48L228 76Z', 3), P('M282 46L308 40L298 70Z', 4), P('M344 37L368 30L362 58Z', 7),
+  // dragon
+  P('M52 252Q4 190 14 150Q34 172 46 164Q48 190 64 190Q66 210 90 220Z', 2),
+  B([[52, 350], [44, 260], [70, 214], [118, 214], [150, 260], [156, 350]], 4), E(108, 290, 30, 52, 3), L('M82 272q26 10 52 0M80 298q28 12 56 0'),
+  P('M70 136L48 106L90 122Z', 2), P('M140 116L152 82L164 122Z', 2),
+  C(112, 168, 58, 4),
+  B([[138, 158], [168, 148], [196, 158], [202, 180], [186, 200], [152, 204], [134, 190]], 4),
+  eye(108, 146, 17, 5, 1), eye(146, 140, 17, 5, 1), K(182, 164, 3.5), C(98, 186, 12, 8), E(190, 192, 9, 11, 1),
+  // chef hat
+  white(P('M78 98Q40 92 52 60Q64 36 88 46Q98 14 130 24Q162 24 160 52Q188 56 180 82Q174 100 150 96L148 120Q114 108 82 126Z')),
+  L('M84 100q34-14 66-6M96 60q4 18 10 30M134 54q2 18-2 32'),
+  // puff of flame
+  P('M196 188Q208 168 224 176Q232 160 248 172Q240 178 254 188Q238 188 246 204Q228 194 218 204Q210 192 196 198Z', 2),
+  P('M203 190Q216 180 226 185Q234 178 242 182Q232 186 236 193Q220 190 203 195Z', 3),
+  // cake
+  E(284, 342, 98, 16, 10),
+  P('M204 272V336Q284 362 364 336V272Z', 8), P('M204 272Q284 250 364 272V292Q350 312 336 294Q322 320 304 300Q290 318 274 298Q260 322 242 298Q228 310 220 292Q208 300 204 288Z', 9),
+  C(228, 324, 7, 1), C(264, 330, 7, 5), C(302, 330, 7, 3), C(340, 324, 7, 4),
+  P('M232 232V264Q284 282 336 264V232Q284 214 232 232Z', 3), P('M232 232Q284 214 336 232Q326 252 310 242Q298 260 282 244Q268 256 256 242Q242 254 232 232Z', 8),
+  candle(252, 196, 6), candle(286, 190, 1), candle(320, 196, 4), flame(286, 179), flame(320, 185),
+  C(266, 228, 9, 1), C(306, 228, 9, 1),
+  // paws and table
+  P('M-20 350H420V420H-20Z', 9), R(-20, 350, 440, 18, 2),
+  E(78, 348, 20, 15, 4), E(146, 348, 20, 15, 4), L('M72 354v8M84 354v8M140 354v8M152 354v8'),
+  L('M-20 390H420M130 390v30M280 390v30'),
+  star(380, 158, 13, 3), heart(216, 112, 13, 1),
+].join('');
+
+// ---------- Wizard Cat ----------
+const spot = (x, y, r, n) => C(x, y, r, n) + white(E(x - r * 0.4, y - r * 0.4, f(r * 0.14), f(r * 0.24), 0, 45));
+const catEar = B([[52, 138, 1], [46, 72, 1], [96, 108, 1]], 2) + P('M58 118L55 88L79 106Z', 8);
+const wizardCat = [
+  R(278, 62, 110, 12, 9, 3), R(290, 24, 18, 38, 1), R(310, 16, 18, 46, 6), R(330, 30, 18, 32, 4),
+  R(354, 34, 24, 28, 5, 8), R(358, 22, 16, 12, 9, 3),
+  moon(40, 46, 24, 3),
+  P('M-20 340H420V420H-20Z', 9), L('M-20 372H420M90 340v32M250 372v48'),
+  // tail, body
+  B([[78, 332], [36, 326], [14, 288], [20, 246], [40, 232], [56, 244], [42, 258], [40, 284], [56, 302], [90, 304]], 2),
+  B([[86, 222], [146, 222], [170, 272], [172, 340], [132, 356], [76, 354], [54, 318], [62, 262]], 2),
+  E(114, 288, 30, 42, 3),
+  E(78, 348, 24, 14, 2), E(142, 350, 24, 14, 2), L('M70 354v8M82 354v8M136 356v8M148 356v8'),
+  // head
+  catEar, G(catEar, 'translate(228 0) scale(-1 1)'),
+  B([[114, 96], [166, 114], [184, 168], [164, 214], [114, 228], [64, 214], [44, 168], [62, 114]], 2),
+  E(114, 196, 34, 22, 3),
+  eye(90, 160, 18, 4, 4), eye(138, 160, 18, -4, 4),
+  P('M106 184H122L114 194Z', 8), P('M98 202Q114 210 130 202Q126 222 114 222Q102 222 98 202Z', 1),
+  L('M72 188l-36-6M72 198l-34 8M156 188l36-6M156 198l34 8'),
+  // starry hat
+  P('M50 122Q92 92 104 24Q126 2 168 26Q138 26 140 44Q150 90 180 122Q114 100 50 122Z', 7),
+  P('M38 130Q114 90 192 130Q196 146 180 142Q114 112 50 142Q34 146 38 130Z', 6),
+  star(112, 68, 15, 3), star(136, 92, 10, 3), moon(98, 90, 10, 3),
+  // bubbles
+  spot(238, 186, 23, 5), spot(284, 146, 31, 8), spot(248, 98, 17, 4), spot(326, 100, 13, 7), spot(346, 174, 17, 3), spot(214, 140, 11, 5),
+  // cauldron
+  P('M202 340L190 368H218L224 348Z', 10), P('M330 348L336 368H364L352 340Z', 10),
+  B([[196, 248], [360, 248], [374, 292], [352, 340], [278, 362], [204, 340], [182, 292]], 10),
+  E(278, 244, 92, 22, 7), P('M200 244Q224 206 250 234Q270 204 298 232Q330 204 356 244Q278 266 200 244Z', 4),
+  P('M186 252Q196 282 208 262Q216 254 222 266Q232 286 238 264Q278 270 300 268Q306 300 320 288Q326 282 324 266Q348 262 370 252Q372 272 366 268Q278 298 190 268Z', 4),
+  star(280, 318, 22, 3), L('M208 306q8 22 26 32'),
+  // spoon and paw
+  G(R(-7, -96, 14, 130, 9, 6), 'translate(234 228) rotate(-48)'),
+  B([[140, 232], [164, 236], [182, 250], [198, 254], [200, 272], [178, 278], [152, 266]], 2), L('M188 262l12 2M186 270l12 4'),
+  // spell books and broom
+  G([
+  R(184, 374, 104, 20, 1, 4), R(192, 394, 108, 20, 6, 4), L('M200 374v20M208 394v20'), star(248, 384, 9, 3),
+  ].join(''), 'translate(0 -16)'),
+  G(R(-6, -100, 12, 108, 9, 5) + P('M-13 2H13L30 56Q18 46 10 60Q0 48-10 60Q-18 46-30 56Z', 3) + R(-15, -4, 30, 14, 1, 4) + L('M-10 16l-6 28M0 16v30M10 16l6 28'), 'translate(367 282) rotate(8)'),
+  // a mouse helper
+  G([
+  B([[20, 402], [28, 378], [50, 370], [68, 388], [70, 404]], 10), C(34, 372, 10, 8), C(58, 374, 10, 8), eye(44, 390, 7, 2), K(20, 402, 3), L('M70 404q22 6 28-12'),
+  ].join(''), 'translate(0 -14)'),
+].join('');
 
 export default [
-  { title: 'Dragon', art: dragon },
-  { title: 'Unicorn', art: unicorn },
-  { title: 'Mermaid', art: mermaid },
-  { title: 'Pirate Ship', art: pirateShip },
-  { title: 'Treasure Chest', art: treasureChest },
-  { title: 'Wizard Castle', art: wizardCastle },
-  { title: 'Fairy House', art: fairyHouse },
-  { title: 'Lighthouse', art: lighthouse },
-  { title: 'Coral Reef', art: reef },
-  { title: 'Knight', art: knight },
+  { title: 'Dragon', rev: 2, art: dragon },
+  { title: 'Unicorn', rev: 2, art: unicorn },
+  { title: 'Mermaid', rev: 2, art: mermaid },
+  { title: 'Pirate Ship', rev: 2, art: pirateShip },
+  { title: 'Treasure Chest', rev: 2, art: treasureChest },
+  { title: 'Wizard Castle', rev: 2, art: wizardCastle },
+  { title: 'Fairy House', rev: 2, art: fairyHouse },
+  { title: 'Lighthouse', rev: 2, art: lighthouse },
+  { title: 'Coral Reef', rev: 2, art: reef },
+  { title: 'Knight', rev: 2, art: knight },
+  { title: 'Dragon Bakes a Cake', rev: 2, art: bakes },
+  { title: 'Wizard Cat', rev: 2, art: wizardCat },
 ];
